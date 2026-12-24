@@ -8,7 +8,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
-
 // Note: most calls to this API come server-to-server from the Next.js
 // route handlers (not directly from the browser), so CORS matters less
 // than it would in a pure SPA — but this is still needed for local dev

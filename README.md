@@ -1,132 +1,124 @@
-# EAMS — Employee Attendance Management System
+﻿# EAMS — Employee Attendance Management System
 
-A role-based portal for managing employee attendance, leave, and salary, with a built-in AI assistant that answers questions scoped to what each signed-in user is allowed to see.
+EAMS is an employee and HR portal with role-based workspaces for attendance, leave, employee records, compensation requests, and work-from-home requests. The repository contains a Next.js frontend and a Spring Boot REST API backed by MongoDB.
 
-**Stack:** Next.js 14+ (App Router, TypeScript, Tailwind) · Spring Boot 4 (Java) · MongoDB Atlas · JWT authentication
+## Technology
 
----
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4
+- **Backend:** Spring Boot 4, Java 25, Maven, Spring Security, JWT
+- **Database:** MongoDB (including MongoDB Atlas)
 
-## Roles
+## Repository layout
 
-| Role | Can see | Can do |
-|---|---|---|
-| **Admin** | Everyone's data | Everything HR can do, plus company-wide reports |
-| **HR** | Everyone's data | Register employees, approve/reject leaves, manage salary, reset anyone's password |
-| **Manager** | Their direct reports only | Approve/reject their team's leaves, view team attendance |
-| **Employee** | Only their own data | Check in/out, apply for leave, view their own payslips |
-
-There's no self-registration — HR or Admin creates every account, which issues a one-time temporary password. Nobody chooses their own initial password.
-
-Every role also has access to an AI assistant that answers natural-language questions ("who's on leave today?", "how many days do I have left?") using only the data that role is allowed to see. Scoping happens entirely on the backend — the frontend never decides what's safe to show.
-
----
-
-## How access control actually works
-
-The single most important design decision in this project: **the frontend never decides who can see what.** Every data-fetching endpoint (`GET /api/leaves`, `GET /api/attendance`, `GET /api/salary`, `POST /api/chatbot/ask`, etc.) is called *identically* regardless of role — there's no `?scope=team` query param, no role flag sent from the client. The backend reads the caller's role and employee ID from their JWT and returns only what that role is allowed to see. A Manager and an HR user can call the exact same endpoint and get different results, safely, because the filtering happens server-side, once, in one place.
-
-This means:
-- The frontend can't be tricked into showing data it shouldn't (there's nothing to trick — it never receives out-of-scope data in the first place)
-- Adding a new page for an existing data type (e.g. a future `/admin/attendance`) usually means zero new backend work
-
----
-
-## Project structure
-
-```
+```text
 EAMS/
-├── (frontend — Next.js, project root)
-│   ├── app/
-│   │   ├── (auth)/login/              # Public login page
-│   │   ├── (dashboard)/               # Everything behind auth
-│   │   │   ├── admin/                 # Overview, Employees, Reports, Chatbot
-│   │   │   ├── hr/                    # Overview, Register employee, Leaves, Salary, Chatbot
-│   │   │   ├── manager/               # Overview, Team attendance, Team leaves, Chatbot
-│   │   │   ├── employee/              # Overview, My attendance, My leaves, My salary, Chatbot
-│   │   │   └── settings/              # Change password (shared by every role)
-│   │   └── api/                       # BFF routes — bridge cookie auth to Bearer tokens
-│   ├── components/                    # Sidebars, tables, forms, chat window
-│   ├── lib/
-│   │   ├── api/                       # Client-side calls (browser → our BFF routes)
-│   │   ├── server/                    # Server Component calls (direct → Spring Boot)
-│   │   └── auth/                      # Session/JWT helpers
-│   ├── types/                         # Shared TypeScript types
-│   └── middleware.ts                  # Route-level auth + role guarding
-│
-└── backend/eams-chatbot/              # Spring Boot, Maven
-    └── src/main/java/com/eams/eams_chatbot/
-        ├── controller/                # REST endpoints
-        ├── service/                   # Business logic
-        ├── security/                  # JWT provider, filter, Spring Security config
-        ├── model/                     # MongoDB documents (User, Employee, ...)
-        ├── repository/                # Spring Data MongoDB repositories
-        ├── dto/request/ + dto/response/
-        ├── config/                    # CORS, DataSeeder (bootstrap admin account)
-        └── exception/                 # Centralized error handling
+├── frontend/eams-chatbot/   # Next.js app and browser-facing API routes
+└── backend/eams-chatbot/    # Spring Boot API and Maven wrapper
 ```
 
----
+The frontend uses role-specific routes for Admin, HR, Manager, and Employee workspaces. Its Next.js API routes read the authentication cookie on the server and forward requests to the backend with a Bearer token.
 
-## Authentication flow
+## Features
 
-1. HR/Admin registers an employee → backend creates a `User` (login credentials) + `Employee` (profile) document, and returns a randomly generated temporary password **once**.
-2. That person logs in with it. The backend issues a JWT containing their `role` and `employeeId`.
-3. The frontend's login route stores the JWT in an **httpOnly cookie** (never touchable by client-side JS) and redirects to the dashboard matching their role.
-4. On every subsequent request, a Next.js API route reads that cookie server-side and forwards the token to Spring Boot as `Authorization: Bearer <token>` — the actual backend never trusts cookies for auth, only Bearer tokens.
-5. Spring Boot's `JwtAuthFilter` validates the token on every request and populates the security context, so `@PreAuthorize` checks on controllers (e.g. `hasAnyRole('HR', 'ADMIN')`) work correctly.
+The backend currently provides:
 
-There's a bootstrap seeder (`DataSeeder`) that creates exactly one Admin account the first time the backend starts against an empty database — that's how you get your very first login before anyone else can be registered.
+- Login and JWT authentication
+- Employee listing and registration for HR/Admin
+- Employee attendance listing, check-in, and check-out
+- Leave requests and approval/rejection
+- Compensation requests, options, and review workflows
+- Employee work-from-home requests
+- Employee attendance correction requests
 
----
+The frontend also includes pages or routes for salary and an AI chatbot. Their corresponding backend APIs are not implemented yet, so those features are not currently functional end to end. Admin reporting pages are also present in the frontend.
 
-## Setup
+Access checks are enforced by Spring Security and controller method authorization. The backend derives the caller from the JWT and applies access rules in the service layer; frontend role-based navigation is for the user experience and is not the security boundary.
 
-### Backend
+## Requirements
 
-1. Requires a MongoDB Atlas cluster (Network Access must allow your IP).
-2. Set two environment variables before running:
-   ```
-   MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/eams?retryWrites=true&w=majority
-   JWT_SECRET=<a long random string, e.g. via `openssl rand -base64 32`>
-   ```
-3. `mvn clean install` then run `EamsChatbotApplication`. Watch the console on first run — it prints the seeded Admin's email and temporary password.
-4. Runs on `http://localhost:8081` by default.
+- Java 25
+- Node.js and npm
+- A MongoDB database
 
-### Frontend
+## Run locally
 
-1. `npm install`
-2. Create `.env.local`:
-   ```
-   BACKEND_URL=http://localhost:8081
-   ```
-3. `npm run dev` — runs on `http://localhost:3000`.
+Start the backend and frontend in separate terminals.
 
-Log in with the seeded Admin credentials from the backend console. From there, Admin (or HR, once registered) can create every other account.
+### 1. Configure and run the backend
 
----
+The backend reads `MONGODB_URI` and `JWT_SECRET` from the environment. `MONGODB_URI` should point to the `eams` database, and the JWT secret should be a long random value.
 
-## What's implemented vs. what's frontend-only
+PowerShell example:
 
-The frontend is fully built for every role and every planned page. The backend currently implements:
+```powershell
+$env:MONGODB_URI = "mongodb://localhost:27017/eams"
+$env:JWT_SECRET = "replace-with-a-long-random-secret"
+cd backend/eams-chatbot
+.\mvnw.cmd spring-boot:run
+```
 
-- Login, JWT issuance and validation
-- Employee registration (HR/Admin)
-- Self-service password change
-- Admin/HR password reset for any employee
+For MongoDB Atlas, set `MONGODB_URI` to your Atlas connection string and ensure the cluster allows connections from your machine. The API listens on `http://localhost:8081`.
 
-Not yet implemented on the backend (frontend UI exists and is ready to connect):
-- Attendance (`GET/POST /api/attendance`, check-in/out)
-- Leaves (`GET /api/leaves`, apply/approve/reject)
-- Salary (`GET/POST /api/salary`)
-- Chatbot (`POST /api/chatbot/ask`)
-- Reports/analytics endpoint (the Admin Reports page currently derives its stats client-side from the employee/leave/attendance lists rather than a dedicated aggregation endpoint)
+On an empty database, the backend seeds an initial Admin account:
 
-Every one of these frontend pages already calls the exact endpoint shape described above and will work as soon as the corresponding backend controller/service exists — no frontend changes needed.
+- Email: `admin@eams.com`
+- Password: `ChangeMe123!`
 
----
+These are the defaults from `DataSeeder`. Change the password after the first login. You can override them with the `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` environment variables. The seeder does not create another account once the users collection has records.
 
-## Security notes
+### 2. Configure and run the frontend
 
-- Passwords are never stored or transmitted in plaintext outside of a single one-time API response (registration, password reset). The database only ever holds a bcrypt hash.
-- JWTs live in httpOnly cookies on the frontend, never accessible to JavaScript, and are only ever sent to the backend as Bearer tokens — not as cookies — so CSRF isn't a relevant attack surface for the API itself.
-- Every protected backend endpoint enforces its own role check via `@PreAuthorize`; the frontend hiding a button or link is a UX convenience, never the actual security boundary.
+```powershell
+cd frontend/eams-chatbot
+npm install
+```
+
+Create `frontend/eams-chatbot/.env.local` with:
+
+```dotenv
+BACKEND_URL=http://localhost:8081
+```
+
+Then start Next.js:
+
+```powershell
+npm run dev
+```
+
+Open `http://localhost:3000` and sign in with the seeded Admin account. The backend CORS setting defaults to `http://localhost:3000`.
+
+## Useful commands
+
+From `frontend/eams-chatbot`:
+
+```bash
+npm run dev      # Start the development server
+npm run build    # Build the production app
+npm run start    # Serve the production build
+npm run lint     # Run ESLint
+```
+
+From `backend/eams-chatbot` on Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+.\mvnw.cmd test
+.\mvnw.cmd package
+```
+
+## API overview
+
+The Spring Boot API is rooted at `http://localhost:8081`:
+
+| Area | Routes | Current access |
+|---|---|---|
+| Authentication | `POST /api/auth/login` | Public login |
+| Employees | `GET /api/employees`, `POST /api/employees/register` | HR/Admin |
+| Attendance | `GET /api/attendance`, `POST /api/attendance/check-in`, `POST /api/attendance/check-out` | Authenticated; check-in/out for employees |
+| Attendance corrections | `GET /api/attendance/corrections`, `POST /api/attendance/corrections` | Employees |
+| Leave | `GET /api/leaves`, `POST /api/leaves`, `POST /api/leaves/{id}/approve`, `POST /api/leaves/{id}/reject` | Employees apply; Manager/HR/Admin review |
+| Compensation | `/api/compensation` and related options, request, and review routes | Employees submit; Manager/HR/Admin review |
+| Work from home | `GET /api/work-from-home`, `POST /api/work-from-home` | Employees |
+
+Protected API requests use `Authorization: Bearer <JWT>`. See the controllers in `backend/eams-chatbot/src/main/java/com/eams/eams_chatbot/controller/` for request and response details.
+
