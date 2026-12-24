@@ -1,4 +1,4 @@
-﻿# EAMS — Employee Attendance Management System
+# 🏢 EAMS — Employee Attendance Management System
 
 EAMS is an employee and HR portal with role-based workspaces for attendance, leave, employee records, compensation requests, and work-from-home requests. The repository contains a Next.js frontend and a Spring Boot REST API backed by MongoDB.
 
