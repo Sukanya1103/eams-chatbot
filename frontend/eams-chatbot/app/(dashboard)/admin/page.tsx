@@ -22,7 +22,7 @@ export default async function AdminOverviewPage() {
   const onLeaveToday = new Set(leaves.filter((leave) =>
     leave.status === "APPROVED" && leave.startDate <= today && leave.endDate >= today,
   ).map((leave) => leave.employeeId)).size;
-  const pendingLeaves = leaves.filter((leave) => leave.status === "PENDING");
+  const pendingLeaves = leaves.filter((leave) => leave.status === "PENDING_MANAGER" || leave.status === "PENDING_HR" || leave.status === "PENDING");
   const attendanceRate = todayRecords.length
     ? Math.round((presentToday / todayRecords.length) * 100)
     : 0;

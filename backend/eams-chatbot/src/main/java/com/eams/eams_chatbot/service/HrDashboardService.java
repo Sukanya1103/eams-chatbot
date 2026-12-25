@@ -62,7 +62,7 @@ public class HrDashboardService {
                 .totalEmployees(employees.size()).activeEmployees(active).inactiveEmployees(employees.size() - active)
                 .employeesPresentToday(present).employeesAbsentToday(Math.max(0, active - present - onLeave - remote))
                 .employeesOnLeave(onLeave).employeesWorkingFromHome(remote)
-                .pendingLeaveRequests(leaves.stream().filter(leave -> leave.getStatus() == LeaveStatus.PENDING).count())
+                .pendingLeaveRequests(leaves.stream().filter(leave -> leave.getStatus() == LeaveStatus.PENDING_HR).count())
                 .pendingCompOffRequests(compensationRepository.findByStatusOrderBySubmittedAtDesc(CompensationStatus.PENDING).size())
                 .pendingWorkFromHomeRequests(pendingWfh).departments(departments).build();
     }

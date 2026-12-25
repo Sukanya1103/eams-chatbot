@@ -79,10 +79,10 @@ public class EmployeeController {
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN', 'MANAGER')")
     @GetMapping
-    public ResponseEntity<List<EmployeeResponse>> list() {
-        return ResponseEntity.ok(employeeService.getEmployees());
+    public ResponseEntity<List<EmployeeResponse>> list(@AuthenticationPrincipal UserPrincipal caller) {
+        return ResponseEntity.ok(employeeService.getEmployeesForCaller(caller));
     }
 
     @PreAuthorize("hasAnyRole('HR', 'ADMIN')")

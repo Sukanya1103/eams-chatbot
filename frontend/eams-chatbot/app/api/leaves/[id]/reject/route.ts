@@ -18,18 +18,23 @@ export async function POST(
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 
+  const body = await request.json().catch(() => null);
   const backendRes = await fetch(`${BACKEND_URL}/api/leaves/${id}/reject`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : JSON.stringify({}),
   });
 
+  const data = await backendRes.json().catch(() => null);
   if (!backendRes.ok) {
-    const data = await backendRes.json().catch(() => null);
     return NextResponse.json(
       { message: data?.message ?? "Failed to reject leave" },
       { status: backendRes.status }
     );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json(data ?? { success: true });
 }

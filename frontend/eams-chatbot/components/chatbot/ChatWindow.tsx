@@ -1,14 +1,61 @@
 // components/chatbot/ChatWindow.tsx
-// The one chat UI, reused unchanged across Admin/HR/Manager/Employee. It
-// has no idea what role is using it and never should — the scoping that
-// makes an Employee only able to ask about themselves happens entirely on
-// the backend, not by this component behaving differently per role.
+// The one chat UI, reused unchanged across Admin/HR/Manager/Employee.
 
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-import { askChatbot } from "@/lib/api/chatbot";
+import { useRouter } from "next/navigation";
+import {
+  askChatbot,
+  cancelChatbotAction,
+  confirmChatbotAction,
+} from "@/lib/api/chatbot";
 import type { ChatMessage } from "@/types/chat";
+import ChatMessageContent, { ActionConfirmationCard } from "./ChatMessageContent";
+import RegisterEmployeeChatCard from "./RegisterEmployeeChatCard";
+import EditEmployeeChatCard from "./EditEmployeeChatCard";
+import type { EmployeeResponse } from "@/types/employee";
+
+export const CHAT_HISTORY_STORAGE_PREFIX = "eams-chatbot-history-v1";
+const MAX_STORED_MESSAGES = 40;
+
+function loadStoredMessages(storageKey: string): ChatMessage[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (m): m is ChatMessage =>
+          Boolean(m) &&
+          typeof m.id === "string" &&
+          (m.role === "user" || m.role === "assistant") &&
+          typeof m.content === "string"
+      )
+      .slice(-MAX_STORED_MESSAGES);
+  } catch {
+    return [];
+  }
+}
+
+async function resolveStorageKey(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/employees/me", { cache: "no-store" });
+    if (!res.ok) return null;
+    const profile = await res.json();
+    const id =
+      typeof profile?.email === "string" && profile.email.trim()
+        ? profile.email.trim().toLowerCase()
+        : typeof profile?.employeeId === "string" && profile.employeeId.trim()
+          ? profile.employeeId.trim()
+          : null;
+    return id ? `${CHAT_HISTORY_STORAGE_PREFIX}:${id}` : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function ChatWindow({
   placeholder = "Ask about attendance, leaves, or salary…",
@@ -19,10 +66,37 @@ export default function ChatWindow({
   compact?: boolean;
   employeeTheme?: boolean;
 }) {
+  const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [storageKey, setStorageKey] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [actingConfirmationId, setActingConfirmationId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    resolveStorageKey().then((key) => {
+      if (!active || !key) return;
+      setStorageKey(key);
+      setMessages(loadStoredMessages(key));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify(messages.slice(-MAX_STORED_MESSAGES))
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [messages, storageKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -33,16 +107,25 @@ export default function ChatWindow({
     const query = input.trim();
     if (!query || isSending) return;
 
+    const recentHistory = messages.slice(-6).map(({ role, content }) => ({ role, content }));
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: "user", content: query };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsSending(true);
 
     try {
-      const answer = await askChatbot(query);
+      const response = await askChatbot(query, recentHistory);
       setMessages((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: "assistant", content: answer },
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: response.answer,
+          responseType: response.responseType,
+          pendingAction: response.pendingAction ?? null,
+          actionResult: response.actionResult ?? null,
+          editEmployee: response.editEmployee ?? null,
+        },
       ]);
     } catch (err) {
       setMessages((prev) => [
@@ -51,10 +134,92 @@ export default function ChatWindow({
           id: crypto.randomUUID(),
           role: "assistant",
           content: err instanceof Error ? err.message : "Something went wrong.",
+          responseType: "TEXT",
         },
       ]);
     } finally {
       setIsSending(false);
+    }
+  }
+
+  async function handleConfirm(confirmationId: string, remarks?: string) {
+    if (actingConfirmationId) return;
+    setActingConfirmationId(confirmationId);
+    try {
+      const result = await confirmChatbotAction(confirmationId, remarks);
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.pendingAction?.confirmationId === confirmationId
+            ? { ...m, pendingAction: { ...m.pendingAction, status: "EXECUTED" } }
+            : m
+        ),
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: result.answer,
+          responseType: result.responseType ?? "ACTION_RESULT",
+          actionResult: result.actionResult ?? null,
+        },
+      ]);
+      router.refresh();
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: err instanceof Error ? err.message : "Could not complete that action.",
+          responseType: "TEXT",
+        },
+      ]);
+    } finally {
+      setActingConfirmationId(null);
+    }
+  }
+
+  async function handleCancel(confirmationId: string) {
+    if (actingConfirmationId) return;
+    setActingConfirmationId(confirmationId);
+    try {
+      const result = await cancelChatbotAction(confirmationId);
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.pendingAction?.confirmationId === confirmationId
+            ? { ...m, pendingAction: { ...m.pendingAction, status: "CANCELLED" } }
+            : m
+        ),
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: result.answer,
+          responseType: result.responseType ?? "ACTION_RESULT",
+          actionResult: result.actionResult ?? null,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: err instanceof Error ? err.message : "Could not cancel that action.",
+          responseType: "TEXT",
+        },
+      ]);
+    } finally {
+      setActingConfirmationId(null);
+    }
+  }
+
+  function handleClear() {
+    if (isSending || actingConfirmationId) return;
+    setMessages([]);
+    if (storageKey) {
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Ignore storage errors
+      }
     }
   }
 
@@ -63,21 +228,67 @@ export default function ChatWindow({
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         {messages.length === 0 && (
           <p className="text-sm text-[#64748B]">
-            Ask a question to get started — you&apos;ll only see answers based
-            on data you have access to.
+            Ask a question or give a command (e.g., show attendance charts, view pending leaves, or request/approve leave) — actions always ask for your confirmation first.
           </p>
         )}
 
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
-              className={`max-w-[75%] rounded-lg px-4 py-2 text-sm ${
+              className={`${m.role === "assistant" ? "max-w-[92%]" : "max-w-[80%]"} rounded-lg px-4 py-2 text-sm leading-relaxed ${
                 m.role === "user"
-                  ? employeeTheme ? "bg-[#3B82F6] text-white" : "bg-[#3B82F6] text-white"
+                  ? "whitespace-pre-wrap break-words bg-[#3B82F6] text-white"
                   : employeeTheme ? "border border-slate-200 bg-[#F4F7FA] text-[#1F2937]" : "bg-blue-50 text-slate-900"
               }`}
             >
-              {m.content}
+              {m.role === "assistant" ? (
+                <>
+                  <ChatMessageContent content={m.content} />
+                  {m.responseType === "REGISTER_EMPLOYEE_FORM" && (
+                    <RegisterEmployeeChatCard
+                      onRegistered={(employee: EmployeeResponse) => {
+                        setMessages((prev) => [
+                          ...prev,
+                          {
+                            id: crypto.randomUUID(),
+                            role: "assistant",
+                            content: `Done! **${employee.name}** (${employee.email}) has been added to **${employee.department}** as **${employee.designation}** (${employee.role}).`,
+                            responseType: "ACTION_RESULT",
+                          },
+                        ]);
+                        router.refresh();
+                      }}
+                    />
+                  )}
+                  {m.responseType === "EDIT_EMPLOYEE_FORM" && m.editEmployee && (
+                    <EditEmployeeChatCard
+                      employee={m.editEmployee}
+                      onUpdated={(updated: EmployeeResponse) => {
+                        setMessages((prev) => [
+                          ...prev,
+                          {
+                            id: crypto.randomUUID(),
+                            role: "assistant",
+                            content: `Done! **${updated.name}**'s profile has been updated (Department: **${updated.department}**, Designation: **${updated.designation}**, Role: **${updated.role}**).`,
+                            responseType: "ACTION_RESULT",
+                          },
+                        ]);
+                        router.refresh();
+                      }}
+                    />
+                  )}
+                  {m.pendingAction && (
+                    <ActionConfirmationCard
+                      action={m.pendingAction}
+                      disabled={actingConfirmationId === m.pendingAction.confirmationId}
+                      onConfirm={handleConfirm}
+                      onCancel={handleCancel}
+                    />
+                  )}
+                </>
+              ) : (
+                m.content
+              )}
             </div>
           </div>
         ))}
@@ -107,6 +318,16 @@ export default function ChatWindow({
         >
           Send
         </button>
+        {messages.length > 0 && (
+          <button
+            type="button"
+            onClick={handleClear}
+            disabled={isSending || Boolean(actingConfirmationId)}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-[#64748B] hover:bg-slate-50 disabled:opacity-50"
+          >
+            Clear
+          </button>
+        )}
       </form>
     </div>
   );

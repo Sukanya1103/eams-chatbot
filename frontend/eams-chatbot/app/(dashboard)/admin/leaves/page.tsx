@@ -3,7 +3,7 @@ import { getLeaves } from "@/lib/server/leaves";
 
 export default async function AdminLeavesPage() {
   const leaves = await getLeaves();
-  const pending = leaves.filter((leave) => leave.status === "PENDING").length;
+  const pending = leaves.filter((leave) => leave.status === "PENDING_MANAGER" || leave.status === "PENDING_HR" || leave.status === "PENDING").length;
   const approved = leaves.filter((leave) => leave.status === "APPROVED").length;
 
   return <div className="mx-auto max-w-7xl">

@@ -21,14 +21,28 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json();
 
-  const backendRes = await fetch(`${BACKEND_URL}/api/chatbot/ask`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(body),
-  });
+  let backendRes: Response;
+  try {
+    backendRes = await fetch(`${BACKEND_URL}/api/chatbot/ask`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45_000),
+    });
+  } catch (err) {
+    const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return NextResponse.json(
+      {
+        message: isTimeout
+          ? "The AI assistant took too long to respond. Please try again."
+          : "Unable to reach the assistant backend right now.",
+      },
+      { status: isTimeout ? 504 : 502 }
+    );
+  }
 
   const data = await backendRes.json().catch(() => null);
 

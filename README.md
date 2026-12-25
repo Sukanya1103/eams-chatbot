@@ -188,6 +188,22 @@ The HR workspace has separate route families for all 13 modules: Employee Manage
 
 Existing leave requests, WFH requests, comp-off requests, attendance, payroll, and employee operations continue to use their established APIs and components. The additional module pages share HR record list, detail, and form components, while each module has its own URL, configuration, and record kind.
 
+| HR module | Main routes |
+|---|---|
+| Employee Management | `/hr/employees`, `/hr/employees/new`, `/hr/employees/[employeeId]`, `/edit`, `/promote` |
+| Announcements | `/hr/announcements`, `/new`, `/[id]`, `/[id]/edit` |
+| Policies Configuration | `/hr/policies/attendance`, `/leave`, `/wfh`, `/overtime`, `/working-hours` (each supports create and edit routes) |
+| Holiday Calendar | `/hr/holidays`, `/new`, `/[id]`, `/[id]/edit` |
+| Leave Management | `/hr/leaves`; `/hr/modules/leave-config`, `/leave-balances`, `/leave-history` |
+| WFH Management | `/hr/work-from-home`; `/hr/modules/wfh-config`, `/wfh-history` |
+| Comp-Off Management | `/hr/compensation`; `/hr/modules/compoff-config`, `/compoff-balances` |
+| Overtime Management | `/hr/modules/overtime-requests`, `/overtime-config`, `/overtime-reports` |
+| Daily Activities | `/hr/modules/activities`, `/activity-reports`; activity details use the record detail route |
+| Timesheet Management | `/hr/modules/timesheets`, `/bulk-download`, and `/[id]/download` |
+| Performance Management | `/hr/modules/employee-performance`, `/department-performance`, `/performance-reports` |
+| Document Management | `/hr/modules/document-templates`, `/documents/new`, `/documents` |
+| Job Portal | `/hr/modules/jobs`, `/applicants`, `/recruitment-reports`; job create/edit use `/jobs/new` and `/jobs/[id]/edit` |
+
 ### Data model and relationships
 
 `User` stores credentials and role; `Employee` stores profile and manager relationship (`managerId`), plus promotion history. Existing collections include `employees`, `users`, `attendance_records`, `leave_requests`, `work_from_home_requests`, and `compensation_requests`, linked by employee IDs. HR module records are stored in the MongoDB `hr_records` collection with a `kind`, a flexible `data` map, and creation/update timestamps. Supported kinds include policies, holidays, announcements, balances, activities, timesheets, performance, documents, jobs, applicants, and report records.

@@ -18,7 +18,7 @@ export default async function EmployeeOverviewPage() {
   const weekdays = days.filter((day) => weekday(day) >= 1 && weekday(day) <= 5 && day <= today);
   const present = weekdays.reduce((sum, day) => sum + (weekRecords.get(day)?.status === "HALF_DAY" ? 0.5 : ["PRESENT", "WFH"].includes(weekRecords.get(day)?.status ?? "") ? 1 : 0), 0);
   const weekdayCount = weekdays.length;
-  const pending = leaves.filter((leave) => leave.status === "PENDING").length;
+  const pending = leaves.filter((leave) => leave.status === "PENDING_MANAGER" || leave.status === "PENDING_HR" || leave.status === "PENDING").length;
   const upcoming = leaves.filter((leave) => leave.status === "APPROVED" && leave.startDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
   const workedSeconds = todayRecord ? actualWorkedSeconds(todayRecord, now.getTime()) : null;
   const workedMs = workedSeconds === null ? null : workedSeconds * 1000;

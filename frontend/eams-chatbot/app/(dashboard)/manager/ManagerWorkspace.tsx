@@ -3,6 +3,9 @@
 
 import { useMemo, useState } from "react";
 import { useManagerNavigation, type ManagerSection } from "@/components/dashboard/ManagerNavigationContext";
+import LeaveTable from "@/components/leaves/LeaveTable";
+import type { EmployeeSummary } from "@/types/employee";
+import { isAwaitingManager, type LeaveResponse } from "@/types/leave";
 
 type IconName =
   | "dashboard" | "users" | "tasks" | "projects" | "attendance"
@@ -113,11 +116,16 @@ const secondary = "inline-flex items-center justify-center gap-2 rounded-lg bord
 export default function ManagerWorkspace({
   managerName: initialManagerName,
   managerEmail: initialManagerEmail,
+  initialLeaves = [],
+  initialTeamEmployees = [],
 }: {
   managerName: string;
   managerEmail: string;
+  initialLeaves?: LeaveResponse[];
+  initialTeamEmployees?: EmployeeSummary[];
 }) {
   const { section, setSection } = useManagerNavigation();
+  const teamEmployees = initialTeamEmployees;
   const [employees, setEmployees] = useState(initialEmployees);
   const [tasks, setTasks] = useState(initialTasks);
   const [projects, setProjects] = useState([
@@ -125,10 +133,7 @@ export default function ManagerWorkspace({
     { id: 2, name: "Employee Portal", owner: "Priya Verma", progress: 45 },
     { id: 3, name: "Reporting Module", owner: "Ananya Gupta", progress: 100 },
   ]);
-  const [leaves, setLeaves] = useState([
-    { id: 1, name: "Rahul Singh", type: "Casual Leave", dates: "Oct 27–28", status: "Pending" },
-    { id: 2, name: "Priya Verma", type: "Sick Leave", dates: "Oct 29", status: "Pending" },
-  ]);
+  const leaves = initialLeaves;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [notice, setNotice] = useState("");
@@ -152,11 +157,11 @@ export default function ManagerWorkspace({
     window.setTimeout(() => setNotice(""), 3000);
   }
 
-  const filteredEmployees = useMemo(
-    () => employees.filter((e) =>
-      `${e.name} ${e.email} ${e.role} ${e.department}`.toLowerCase().includes(search.toLowerCase())
+  const filteredTeamEmployees = useMemo(
+    () => teamEmployees.filter((e) =>
+      `${e.name} ${e.email} ${e.designation} ${e.department} ${e.employeeId}`.toLowerCase().includes(search.toLowerCase())
     ),
-    [employees, search]
+    [teamEmployees, search]
   );
 
   const filteredTasks = tasks.filter((t) =>
@@ -166,7 +171,7 @@ export default function ManagerWorkspace({
 
   const completed = tasks.filter((t) => t.status === "Completed").length;
   const openTasks = tasks.length - completed;
-  const pendingLeaves = leaves.filter((l) => l.status === "Pending").length;
+  const pendingLeaves = leaves.filter((l) => isAwaitingManager(l.status)).length;
   const completionRate = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
 
   function saveEmployee(event: React.FormEvent<HTMLFormElement>) {
@@ -285,7 +290,7 @@ export default function ManagerWorkspace({
 
   function overview() {
     const stats: { label: string; value: number; icon: IconName; detail: string }[] = [
-      { label: "Total Employees", value: employees.length, icon: "users", detail: "Team members" },
+      { label: "Total Employees", value: teamEmployees.length, icon: "users", detail: "Direct reports" },
       { label: "Open Tasks", value: openTasks, icon: "tasks", detail: "Needs attention" },
       { label: "Completed Tasks", value: completed, icon: "check", detail: "Work completed" },
       { label: "Pending Leaves", value: pendingLeaves, icon: "calendar", detail: "Awaiting review" },
@@ -331,11 +336,11 @@ export default function ManagerWorkspace({
             <p className="mt-1 text-xs text-slate-500">Frequently used operations</p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {[
-                { label: "Add Employee", icon: "users" as IconName, target: "Employees" as ManagerSection },
+                { label: "View Team", icon: "users" as IconName, target: "Employees" as ManagerSection },
                 { label: "Assign Task", icon: "tasks" as IconName, target: "Tasks" as ManagerSection },
                 { label: "Review Leaves", icon: "attendance" as IconName, target: "Leave Requests" as ManagerSection },
                 { label: "View Reports", icon: "reports" as IconName, target: "Reports" as ManagerSection },
-              ].map((item) => <button key={item.label} onClick={() => { setSection(item.target); if (item.target === "Employees") setShowEmployeeForm(true); if (item.target === "Tasks") setShowTaskForm(true); }} className="rounded-lg border border-slate-200 p-4 text-left transition hover:border-[#3B82F6] hover:bg-blue-50"><Icon name={item.icon} size={22} className="text-[#3B82F6]"/><p className="mt-3 text-sm font-medium text-slate-700">{item.label}</p></button>)}
+              ].map((item) => <button key={item.label} onClick={() => { setSection(item.target); if (item.target === "Tasks") setShowTaskForm(true); }} className="rounded-lg border border-slate-200 p-4 text-left transition hover:border-[#3B82F6] hover:bg-blue-50"><Icon name={item.icon} size={22} className="text-[#3B82F6]"/><p className="mt-3 text-sm font-medium text-slate-700">{item.label}</p></button>)}
             </div>
           </div>
         </div>
@@ -348,7 +353,22 @@ export default function ManagerWorkspace({
         <div className="grid gap-5 lg:grid-cols-2">
           <div className={card}>
             <h2 className="font-semibold text-slate-800">Team Snapshot</h2>
-            <div className="mt-4 space-y-4">{employees.slice(0, 5).map((e) => <div key={e.id} className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3B82F6]/10 font-semibold text-[#3B82F6]">{e.name[0]}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800">{e.name}</p><p className="text-xs text-slate-500">{e.role}</p></div>{badge(e.status)}</div>)}</div>
+            <div className="mt-4 space-y-4">
+              {teamEmployees.length === 0 ? (
+                <p className="text-xs text-slate-500">No direct reports assigned yet.</p>
+              ) : (
+                teamEmployees.slice(0, 5).map((e) => (
+                  <div key={e.employeeId} className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3B82F6]/10 font-semibold text-[#3B82F6]">{e.name[0]}</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-800">{e.name}</p>
+                      <p className="text-xs text-slate-500">{e.designation}</p>
+                    </div>
+                    {badge(e.active ? "Active" : "Inactive")}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
           <div className={card}>
             <h2 className="font-semibold text-slate-800">Upcoming Deadlines</h2>
@@ -362,9 +382,47 @@ export default function ManagerWorkspace({
   function employeePage() {
     return (
       <div className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-800">Employee Directory</h2><p className="mt-1 text-xs text-slate-500">Manage team members</p></div><button className={primary} onClick={() => { setEditingId(null); setEmployeeName(""); setEmployeeEmail(""); setEmployeeRole(""); setShowEmployeeForm(!showEmployeeForm); }}><Icon name="plus" size={16}/> Add Employee</button></div>
-        {showEmployeeForm && <form onSubmit={saveEmployee} className="mt-5 grid gap-3 md:grid-cols-2"><input className={field} placeholder="Full name" value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} required/><input className={field} placeholder="Email address" type="email" value={employeeEmail} onChange={(e) => setEmployeeEmail(e.target.value)}/><input className={field} placeholder="Job title" value={employeeRole} onChange={(e) => setEmployeeRole(e.target.value)} required/><select className={field} value={department} onChange={(e) => setDepartment(e.target.value)}><option>Engineering</option><option>Design</option><option>Human Resources</option><option>Finance</option><option>Operations</option></select><div className="flex gap-2"><button className={primary} type="submit"><Icon name="check" size={16}/> Save Employee</button><button className={secondary} type="button" onClick={() => setShowEmployeeForm(false)}>Cancel</button></div></form>}
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs text-slate-500">{["Employee", "Role", "Department", "Status", "Actions"].map((h) => <th key={h} className="px-3 py-4">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-200">{filteredEmployees.map((e) => <tr key={e.id}><td className="px-3 py-4"><p className="text-slate-800">{e.name}</p><p className="text-xs text-slate-500">{e.email}</p></td><td className="px-3 py-4 text-slate-600">{e.role}</td><td className="px-3 py-4 text-slate-600">{e.department}</td><td className="px-3 py-4">{badge(e.status)}</td><td className="px-3 py-4"><div className="flex gap-3"><button aria-label="Edit employee" title="Edit" className="text-[#3B82F6]" onClick={() => { setEditingId(e.id); setEmployeeName(e.name); setEmployeeEmail(e.email); setEmployeeRole(e.role); setDepartment(e.department); setShowEmployeeForm(true); }}><Icon name="edit" size={16}/></button><button aria-label="Delete employee" title="Delete" className="text-red-400" onClick={() => { if (window.confirm(`Remove ${e.name}?`)) setEmployees((old) => old.filter((x) => x.id !== e.id)); }}><Icon name="delete" size={16}/></button></div></td></tr>)}</tbody></table></div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-slate-800">My Team Directory</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Employees reporting directly to you ({filteredTeamEmployees.length}) — read-only view. Only HR and Admin can add or modify employee records.
+            </p>
+          </div>
+        </div>
+        {filteredTeamEmployees.length === 0 ? (
+          <div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            No employees are currently assigned to report to you.
+          </div>
+        ) : (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  {["Employee", "Employee ID", "Designation", "Department", "Joined", "Contact", "Status"].map((h) => (
+                    <th key={h} className="px-3 py-3 font-semibold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {filteredTeamEmployees.map((e) => (
+                  <tr key={e.employeeId} className="hover:bg-slate-50">
+                    <td className="px-3 py-3.5">
+                      <p className="font-medium text-slate-800">{e.name}</p>
+                      <p className="text-xs text-slate-500">{e.email}</p>
+                    </td>
+                    <td className="px-3 py-3.5 font-mono text-xs text-slate-600">{e.employeeId}</td>
+                    <td className="px-3 py-3.5 text-slate-700">{e.designation}</td>
+                    <td className="px-3 py-3.5 text-slate-600">{e.department}</td>
+                    <td className="px-3 py-3.5 text-xs text-slate-600">{e.dateOfJoining ?? "—"}</td>
+                    <td className="px-3 py-3.5 text-xs text-slate-600">{e.contactNumber ?? "—"}</td>
+                    <td className="px-3 py-3.5">{badge(e.active ? "Active" : "Inactive")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     );
   }
@@ -386,7 +444,27 @@ export default function ManagerWorkspace({
 
       case "Attendance": return <div className={card}><h2 className="font-semibold text-slate-800">Team Attendance</h2><p className="mt-1 text-xs text-slate-500">Illustrative sample records</p><div className="mt-5 space-y-3">{employees.map((e, i) => <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-4"><div><p className="text-sm text-slate-800">{e.name}</p><p className="text-xs text-slate-500">{e.department}</p></div>{badge(e.status === "On Leave" ? "On Leave" : i === 3 ? "Absent" : "Present")}</div>)}</div><p className="mt-4 text-xs text-slate-500">Sample data only. Your existing attendance module is unchanged.</p></div>;
 
-      case "Leave Requests": return <div className={card}><h2 className="font-semibold text-slate-800">Leave Approvals</h2><p className="mt-1 text-xs text-slate-500">Review sample requests</p><div className="mt-5 space-y-3">{leaves.map((l) => <div key={l.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 p-4"><div><p className="text-sm text-slate-800">{l.name}</p><p className="mt-1 text-xs text-slate-500">{l.type} · {l.dates}</p><div className="mt-2">{badge(l.status)}</div></div>{l.status === "Pending" && <div className="flex gap-2"><button className="rounded-lg bg-emerald-500/15 px-3 py-2 text-xs text-emerald-400" onClick={() => { setLeaves((old) => old.map((x) => x.id === l.id ? { ...x, status: "Approved" } : x)); notify("Leave approved in sample data."); }}>Approve</button><button className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-400" onClick={() => { setLeaves((old) => old.map((x) => x.id === l.id ? { ...x, status: "Rejected" } : x)); notify("Leave rejected in sample data."); }}>Reject</button></div>}</div>)}</div></div>;
+      case "Leave Requests": {
+        const pendingManagerLeaves = leaves.filter((l) => isAwaitingManager(l.status));
+        const processedLeaves = leaves.filter((l) => !isAwaitingManager(l.status));
+        return (
+          <div className="space-y-6">
+            <div className={card}>
+              <h2 className="font-semibold text-slate-800">Pending Manager Approval ({pendingManagerLeaves.length})</h2>
+              <p className="mt-1 text-xs text-slate-500">Live leave requests from your direct reports only. Approving forwards them to HR for final approval.</p>
+              <div className="mt-4">
+                <LeaveTable leaves={pendingManagerLeaves} mode="manager" showDepartment showApprovalDetails={false} />
+              </div>
+            </div>
+            <div className={card}>
+              <h2 className="font-semibold text-slate-800">Previously Processed ({processedLeaves.length})</h2>
+              <div className="mt-4">
+                <LeaveTable leaves={processedLeaves} mode="manager" readOnly showDepartment />
+              </div>
+            </div>
+          </div>
+        );
+      }
 
       case "Performance": return <div className="grid gap-5 xl:grid-cols-2"><div className={card}><Icon name="activity" size={24} className="text-[#3B82F6]"/><h2 className="mt-4 font-semibold text-slate-800">Team Productivity</h2><p className="mt-5 text-5xl font-semibold text-[#3B82F6]">{completionRate}%</p><div className="mt-5 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-[#3B82F6]" style={{ width: `${completionRate}%` }}/></div><p className="mt-3 text-xs text-slate-500">{completed} of {tasks.length} tasks completed</p></div><div className={card}><h2 className="font-semibold text-slate-800">Workload Distribution</h2><div className="mt-5 space-y-5">{employees.map((e) => { const count = tasks.filter((t) => t.assignee === e.name && t.status !== "Completed").length; return <div key={e.id}><div className="mb-2 flex justify-between text-xs text-slate-600"><span>{e.name}</span><span>{count} open tasks</span></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-[#3B82F6]" style={{ width: `${tasks.length ? count / tasks.length * 100 : 0}%` }}/></div></div>; })}</div></div></div>;
 

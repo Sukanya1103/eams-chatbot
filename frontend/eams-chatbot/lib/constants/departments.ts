@@ -5,7 +5,7 @@ export const DEPARTMENTS = [
   "Cybersecurity",
   "Blockchain & Web3",
   "IT & Operations",
-  "Operations",
+  "Operational",
   "Sales & Marketing",
   "Customer Support & Customer Success",
   "Human Resources",
@@ -16,7 +16,8 @@ const LEGACY_DEPARTMENTS: Record<string, string> = {
   btech: "Engineering",
   developer: "Engineering",
   it: "IT & Operations",
-  operational: "Operations",
+  operations: "Operational",
+  operational: "Operational",
 };
 
 export function normalizeDepartment(value: string | null | undefined): string {

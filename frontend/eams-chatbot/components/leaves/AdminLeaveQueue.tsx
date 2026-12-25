@@ -35,10 +35,10 @@ export default function AdminLeaveQueue({ leaves }: { leaves: LeaveResponse[] })
     </section>
     <section className="mt-6 flex flex-col gap-3 rounded-2xl border border-white/80 bg-white/50 p-4 backdrop-blur-xl sm:flex-row">
       <input aria-label="Search employee" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search employee" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100" />
-      <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm"><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select>
+      <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm"><option value="ALL">All statuses</option><option value="PENDING_MANAGER">Pending Manager Approval</option><option value="PENDING_HR">Pending HR Approval</option><option value="APPROVED">Approved</option><option value="REJECTED_BY_MANAGER">Rejected by Manager</option><option value="REJECTED_BY_HR">Rejected by HR</option></select>
       <select aria-label="Filter by leave type" value={type} onChange={(event) => setType(event.target.value)} className="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm"><option value="ALL">All leave types</option><option value="SICK">Sick</option><option value="CASUAL">Casual</option><option value="EARNED">Earned</option><option value="UNPAID">Unpaid</option><option value="OTHER">Other</option></select>
     </section>
-    <div className="mt-4 overflow-x-auto rounded-2xl border border-white/80 bg-white/55 backdrop-blur-xl"><LeaveTable leaves={filtered} /></div>
+    <div className="mt-4 overflow-x-auto rounded-2xl border border-white/80 bg-white/55 backdrop-blur-xl"><LeaveTable leaves={filtered} mode="admin" showDepartment /></div>
     <p className="mt-2 text-xs text-slate-500">Showing {filtered.length} of {leaves.length} requests. Approvals and rejections are sent to the existing backend actions.</p>
   </>;
 }

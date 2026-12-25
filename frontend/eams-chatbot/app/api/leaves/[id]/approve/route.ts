@@ -1,7 +1,4 @@
 // app/api/leaves/[id]/approve/route.ts
-// The [id] folder is Next.js's dynamic route segment syntax — this file
-// handles POST /api/leaves/ANY_ID_HERE/approve, and "ANY_ID_HERE" is
-// captured as params.id below.
 
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -21,18 +18,23 @@ export async function POST(
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 
+  const body = await request.json().catch(() => null);
   const backendRes = await fetch(`${BACKEND_URL}/api/leaves/${id}/approve`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : JSON.stringify({}),
   });
 
+  const data = await backendRes.json().catch(() => null);
   if (!backendRes.ok) {
-    const data = await backendRes.json().catch(() => null);
     return NextResponse.json(
       { message: data?.message ?? "Failed to approve leave" },
       { status: backendRes.status }
     );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json(data ?? { success: true });
 }

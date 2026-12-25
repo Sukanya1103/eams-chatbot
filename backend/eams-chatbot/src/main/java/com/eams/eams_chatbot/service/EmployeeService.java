@@ -28,6 +28,7 @@ public class EmployeeService {
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordResetService passwordResetService;
 
     public EmployeeResponse registerEmployee(RegisterEmployeeRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -35,6 +36,7 @@ public class EmployeeService {
         }
         validateManager(request.getManagerId(), null);
 
+        String resolvedManagerId = resolveDepartmentManagerId(request.getManagerId(), request.getDepartment(), request.getRole(), null);
         String temporaryPassword = generateTemporaryPassword();
 
         // Employee created first (without userId yet) so we have its id to
@@ -44,7 +46,7 @@ public class EmployeeService {
                 .email(request.getEmail())
                 .designation(request.getDesignation())
                 .department(request.getDepartment())
-                .managerId(request.getManagerId())
+                .managerId(resolvedManagerId)
                 .dateOfJoining(request.getDateOfJoining())
                 .contactNumber(request.getContactNumber())
                 .build();
@@ -61,6 +63,9 @@ public class EmployeeService {
 
         employee.setUserId(user.getId());
         employee = employeeRepository.save(employee);
+
+        // Send onboarding email with a one-time link to set/reset password.
+        passwordResetService.createAndSendToken(user, employee.getName(), "ONBOARDING");
 
         return EmployeeResponse.builder()
                 .employeeId(employee.getId())
@@ -94,7 +99,7 @@ public class EmployeeService {
         employee.setEmail(email);
         employee.setDesignation(request.getDesignation().trim());
         employee.setDepartment(request.getDepartment().trim());
-        employee.setManagerId(request.getManagerId());
+        employee.setManagerId(resolveDepartmentManagerId(request.getManagerId(), request.getDepartment(), request.getRole(), employeeId));
         employee.setDateOfJoining(request.getDateOfJoining());
         employee.setContactNumber(request.getContactNumber());
         user.setEmail(email);
@@ -163,6 +168,57 @@ public class EmployeeService {
         return employeeRepository.findAll().stream()
                 .map(this::toEmployeeResponse)
                 .toList();
+    }
+
+    public List<EmployeeResponse> getEmployeesForCaller(com.eams.eams_chatbot.security.UserPrincipal caller) {
+        if (caller.getRole() == com.eams.eams_chatbot.enums.Role.MANAGER) {
+            if (caller.getEmployeeId() == null) return List.of();
+            Employee manager = employeeRepository.findById(caller.getEmployeeId()).orElse(null);
+            String mgrDept = manager != null ? normalizeDept(manager.getDepartment()) : "";
+            return employeeRepository.findAll().stream()
+                    .filter(emp -> !emp.getId().equals(caller.getEmployeeId()))
+                    .filter(emp -> caller.getEmployeeId().equals(emp.getManagerId())
+                            || ((emp.getManagerId() == null || emp.getManagerId().isBlank())
+                                && !mgrDept.isBlank()
+                                && departmentsMatch(mgrDept, emp.getDepartment())))
+                    .map(this::toEmployeeResponse)
+                    .toList();
+        }
+        return getEmployees();
+    }
+
+    private String resolveDepartmentManagerId(String requestedManagerId, String department, com.eams.eams_chatbot.enums.Role role, String selfId) {
+        if (requestedManagerId != null && !requestedManagerId.isBlank()) {
+            return requestedManagerId.trim();
+        }
+        if (role != com.eams.eams_chatbot.enums.Role.EMPLOYEE || department == null || department.isBlank()) {
+            return null;
+        }
+        String targetDept = normalizeDept(department);
+        return employeeRepository.findAll().stream()
+                .filter(emp -> selfId == null || !emp.getId().equals(selfId))
+                .filter(emp -> departmentsMatch(targetDept, emp.getDepartment()))
+                .filter(emp -> userRepository.findByEmployeeId(emp.getId())
+                        .map(u -> u.getRole() == com.eams.eams_chatbot.enums.Role.MANAGER)
+                        .orElse(false))
+                .map(Employee::getId)
+                .findFirst()
+                .orElse(null);
+    }
+
+    static String normalizeDept(String dept) {
+        return dept == null ? "" : dept.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static boolean departmentsMatch(String a, String b) {
+        String na = normalizeDept(a);
+        String nb = normalizeDept(b);
+        if (na.isBlank() || nb.isBlank()) return false;
+        if (na.equals(nb)) return true;
+        if (na.startsWith("operat") && nb.startsWith("operat")) return true;
+        if ((na.equals("it") && nb.contains("information technology"))
+                || (nb.equals("it") && na.contains("information technology"))) return true;
+        return false;
     }
 
     private EmployeeResponse toEmployeeResponse(Employee employee) {

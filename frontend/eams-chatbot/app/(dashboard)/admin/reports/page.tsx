@@ -18,7 +18,7 @@ export default async function AdminReportsPage() {
   const presentToday = todayRecords.filter((record) => record.status === "PRESENT").length;
   const absentToday = todayRecords.filter((record) => record.status === "ABSENT").length;
   const attendanceRate = todayRecords.length ? Math.round((presentToday / todayRecords.length) * 100) : 0;
-  const pendingLeaves = leaves.filter((leave) => leave.status === "PENDING").length;
+  const pendingLeaves = leaves.filter((leave) => leave.status === "PENDING_MANAGER" || leave.status === "PENDING_HR" || leave.status === "PENDING").length;
   const byDepartment = employees.reduce<Record<string, number>>((result, employee) => {
     const department = employee.department || "Unassigned";
     result[department] = (result[department] ?? 0) + 1;

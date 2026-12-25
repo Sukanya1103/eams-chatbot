@@ -9,7 +9,7 @@ export default async function MyLeavesPage() {
   const [user, leaves] = await Promise.all([getCurrentUser(), getLeaves()]);
   const count = (type: string) => leaves.filter((leave) => leave.type === type).length;
   const approved = leaves.filter((leave) => leave.status === "APPROVED").length;
-  const pending = leaves.filter((leave) => leave.status === "PENDING").length;
+  const pending = leaves.filter((leave) => leave.status === "PENDING_MANAGER" || leave.status === "PENDING_HR" || leave.status === "PENDING").length;
   const dateLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short" }).format(new Date());
   const name = employeeDisplayName(user?.name) ?? "there";
 
