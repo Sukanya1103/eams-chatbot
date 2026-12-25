@@ -32,14 +32,16 @@ public class WorkFromHomeController {
     @PatchMapping("/{id}/approve")
     @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public WorkFromHomeRequest approve(@PathVariable String id,
-                                       @Valid @RequestBody(required = false) ReviewCompensationRequest request) {
-        return workFromHomeService.review(id, true, request == null ? null : request.getComments());
+                                       @Valid @RequestBody(required = false) ReviewCompensationRequest request,
+                                       @AuthenticationPrincipal UserPrincipal caller) {
+        return workFromHomeService.review(id, true, request == null ? null : request.getComments(), caller);
     }
 
     @PatchMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public WorkFromHomeRequest reject(@PathVariable String id,
-                                      @Valid @RequestBody(required = false) ReviewCompensationRequest request) {
-        return workFromHomeService.review(id, false, request == null ? null : request.getComments());
+                                      @Valid @RequestBody(required = false) ReviewCompensationRequest request,
+                                      @AuthenticationPrincipal UserPrincipal caller) {
+        return workFromHomeService.review(id, false, request == null ? null : request.getComments(), caller);
     }
 }

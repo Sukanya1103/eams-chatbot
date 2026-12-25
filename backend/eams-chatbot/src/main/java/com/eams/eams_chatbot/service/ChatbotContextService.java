@@ -229,14 +229,7 @@ public class ChatbotContextService {
             case ADMIN, HR -> employeeRepository.findAll();
             case MANAGER -> {
                 if (caller.getEmployeeId() == null) yield List.of();
-                String mgrDept = callerEmployee != null ? EmployeeService.normalizeDept(callerEmployee.getDepartment()) : "";
-                yield employeeRepository.findAll().stream()
-                        .filter(emp -> !emp.getId().equals(caller.getEmployeeId()))
-                        .filter(emp -> caller.getEmployeeId().equals(emp.getManagerId())
-                                || ((emp.getManagerId() == null || emp.getManagerId().isBlank())
-                                    && !mgrDept.isBlank()
-                                    && EmployeeService.departmentsMatch(mgrDept, emp.getDepartment())))
-                        .toList();
+                yield employeeRepository.findByManagerId(caller.getEmployeeId());
             }
             case EMPLOYEE -> callerEmployee == null ? List.of() : List.of(callerEmployee);
         };

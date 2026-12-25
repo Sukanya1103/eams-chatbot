@@ -56,7 +56,7 @@ class CompensationServiceTest {
     }
 
     @Test void savesOnlyServerVerifiedAttendanceAndPrincipalOwnership() {
-        Instant checkIn = Instant.parse("2026-10-24T02:00:00Z");
+        Instant checkIn = workDate.atTime(9, 0).atZone(ZoneId.of("Asia/Kolkata")).toInstant();
         Instant checkOut = checkIn.plusSeconds(8 * 60 * 60L);
         when(attendanceRepository.findByEmployeeIdAndDate("employee-1", workDate)).thenReturn(Optional.of(
                 AttendanceRecord.builder().employeeId("employee-1").date(workDate).checkIn(checkIn).checkOut(checkOut).build()));

@@ -130,8 +130,8 @@ public class ChatbotActionService {
         if (caller.getRole() == Role.EMPLOYEE) {
             if ((isApprove || isReject) && (mentionsLeave || mentionsWfh || mentionsComp)) {
                 return Optional.of(textResponse(
-                        "You're signed in as an **Employee**, so I can answer questions about your personal records, "
-                                + "but I cannot approve, reject, or execute workplace actions on your behalf."
+                        "You don't have permission to approve or reject workplace requests as an **Employee**. "
+                                + "I can still answer questions about your personal records."
                 ));
             }
             if (isApply && (mentionsLeave || mentionsWfh)) {
@@ -684,7 +684,7 @@ public class ChatbotActionService {
     ) {
         String id = confirmation.getTargetIds().getFirst();
         try {
-            WorkFromHomeRequest updated = wfhService.review(id, approve, remarks);
+            WorkFromHomeRequest updated = wfhService.review(id, approve, remarks, caller);
             writeAudit(caller, confirmation.getActionType(), id, "PENDING", updated.getStatus(),
                     confirmation.getId(), "SUCCESS", "WFH reviewed via chatbot");
             return ChatbotAskResponse.builder()

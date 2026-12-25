@@ -3,6 +3,7 @@ package com.eams.eams_chatbot.service;
 import com.eams.eams_chatbot.dto.request.ApplyWorkFromHomeRequest;
 import com.eams.eams_chatbot.model.Employee;
 import com.eams.eams_chatbot.model.WorkFromHomeRequest;
+import com.eams.eams_chatbot.enums.Role;
 import com.eams.eams_chatbot.repository.EmployeeRepository;
 import com.eams.eams_chatbot.repository.WorkFromHomeRequestRepository;
 import com.eams.eams_chatbot.security.UserPrincipal;
@@ -26,7 +27,9 @@ public class WorkFromHomeService {
         return requestRepository.findAllByOrderBySubmittedAtDesc();
     }
 
-    public WorkFromHomeRequest review(String id, boolean approve, String comments) {
+    public WorkFromHomeRequest review(String id, boolean approve, String comments, UserPrincipal caller) {
+        if (caller.getRole() != Role.HR && caller.getRole() != Role.ADMIN)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only HR or Admin can review WFH requests");
         WorkFromHomeRequest request = requestRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Work-from-home request not found"));
         if (!"PENDING".equals(request.getStatus())) {
