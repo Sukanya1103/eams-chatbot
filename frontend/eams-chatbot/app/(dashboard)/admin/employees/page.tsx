@@ -19,7 +19,7 @@ export default async function AdminEmployeesPage() {
             {employees.length} {employees.length === 1 ? "employee" : "employees"} across the company.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3"><RegisterEmployeeModal /><span className="text-xs text-slate-500">Create employee, manager, or HR accounts</span></div>
+        <div className="flex flex-wrap items-center gap-3"><RegisterEmployeeModal managers={employees} /><span className="text-xs text-slate-500">Create employee, manager, or HR accounts</span></div>
       </div>
       <EmployeeDirectory employees={employees} />
     </div>

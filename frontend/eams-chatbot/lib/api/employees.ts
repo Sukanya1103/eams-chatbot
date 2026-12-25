@@ -26,6 +26,37 @@ export async function registerEmployee(
   return res.json();
 }
 
+export async function updateEmployee(
+  employeeId: string,
+  data: RegisterEmployeeRequest
+): Promise<EmployeeResponse> {
+  const res = await fetch(`/api/employees/${encodeURIComponent(employeeId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message ?? "Failed to update employee");
+  return body;
+}
+
+export async function deleteEmployee(employeeId: string): Promise<void> {
+  const res = await fetch(`/api/employees/${encodeURIComponent(employeeId)}`, { method: "DELETE" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message ?? "Failed to delete employee");
+  }
+}
+
+export async function promoteEmployee(employeeId: string, directReportIds: string[]): Promise<EmployeeResponse> {
+  const res = await fetch(`/api/employees/${encodeURIComponent(employeeId)}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ directReportIds }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message ?? "Failed to promote employee");
+  return body;
+}
+
 export async function listEmployees(): Promise<EmployeeSummary[]> {
   const res = await fetch("/api/employees", { method: "GET" });
 

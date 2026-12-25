@@ -1,6 +1,7 @@
 package com.eams.eams_chatbot.controller;
 
 import com.eams.eams_chatbot.dto.request.ApplyWorkFromHomeRequest;
+import com.eams.eams_chatbot.dto.request.ReviewCompensationRequest;
 import com.eams.eams_chatbot.model.WorkFromHomeRequest;
 import com.eams.eams_chatbot.security.UserPrincipal;
 import com.eams.eams_chatbot.service.WorkFromHomeService;
@@ -13,15 +14,32 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController @RequestMapping("/api/work-from-home") @RequiredArgsConstructor
-@PreAuthorize("hasRole('EMPLOYEE')")
 public class WorkFromHomeController {
     private final WorkFromHomeService workFromHomeService;
-    @GetMapping public List<WorkFromHomeRequest> list(@AuthenticationPrincipal UserPrincipal caller) {
+    @GetMapping @PreAuthorize("hasRole('EMPLOYEE')") public List<WorkFromHomeRequest> list(@AuthenticationPrincipal UserPrincipal caller) {
         return workFromHomeService.list(caller);
     }
-    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('EMPLOYEE')")
     public WorkFromHomeRequest apply(@Valid @RequestBody ApplyWorkFromHomeRequest request,
                                      @AuthenticationPrincipal UserPrincipal caller) {
         return workFromHomeService.apply(request, caller);
+    }
+
+    @GetMapping("/requests")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public List<WorkFromHomeRequest> listForHr() { return workFromHomeService.listForHr(); }
+
+    @PatchMapping("/{id}/approve")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public WorkFromHomeRequest approve(@PathVariable String id,
+                                       @Valid @RequestBody(required = false) ReviewCompensationRequest request) {
+        return workFromHomeService.review(id, true, request == null ? null : request.getComments());
+    }
+
+    @PatchMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public WorkFromHomeRequest reject(@PathVariable String id,
+                                      @Valid @RequestBody(required = false) ReviewCompensationRequest request) {
+        return workFromHomeService.review(id, false, request == null ? null : request.getComments());
     }
 }

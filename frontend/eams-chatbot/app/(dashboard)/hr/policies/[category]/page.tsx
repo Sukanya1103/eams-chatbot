@@ -1,0 +1,3 @@
+import { notFound } from "next/navigation"; import HrRecordList from "@/components/hr/HrRecordList"; import { getHrRecords } from "@/lib/server/hrRecords";
+const areas: Record<string, string> = { attendance: "Attendance Policy", leave: "Leave Policy", wfh: "WFH Policy", overtime: "Overtime Policy", "working-hours": "Working Hours Configuration" };
+export default async function PolicyCategoryPage({ params }: { params: Promise<{ category: string }> }) { const { category } = await params; if (!areas[category]) notFound(); return <HrRecordList kind="policies" title={areas[category]} basePath={`/hr/policies/${category}`} category={category} records={await getHrRecords("policies")} />; }

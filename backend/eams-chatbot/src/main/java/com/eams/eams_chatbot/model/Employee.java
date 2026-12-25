@@ -8,6 +8,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDate;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 // Profile/work data for an employee — name, department, who they report to.
 // Deliberately separate from User (login credentials + role): this is what
@@ -38,4 +41,15 @@ public class Employee {
     private LocalDate dateOfJoining;
     private LocalDate dateOfBirth;
     private String contactNumber;
+
+    @Builder.Default
+    private List<PromotionRecord> promotionHistory = new ArrayList<>();
+
+    @Data @Builder @NoArgsConstructor @AllArgsConstructor
+    public static class PromotionRecord {
+        private String fromDesignation;
+        private String toDesignation;
+        private String promotedBy;
+        private Instant promotedAt;
+    }
 }

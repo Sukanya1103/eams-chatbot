@@ -1,0 +1,2 @@
+import { notFound } from "next/navigation"; import HrRecordForm from "@/components/hr/HrRecordForm"; import { getHrRecord } from "@/lib/server/hrRecords";
+export default async function EditPolicyPage({ params }: { params: Promise<{ category: string; id: string }> }) { const { category, id } = await params; const record = await getHrRecord("policies", id); if (!record || record.data.category !== category) notFound(); return <HrRecordForm kind="policies" category={category} title="Edit policy" basePath={`/hr/policies/${category}`} record={record} />; }

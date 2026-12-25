@@ -1,0 +1,3 @@
+import { notFound } from "next/navigation"; import HrRecordForm from "@/components/hr/HrRecordForm";
+const areas: Record<string, string> = { attendance: "Attendance Policy", leave: "Leave Policy", wfh: "WFH Policy", overtime: "Overtime Policy", "working-hours": "Working Hours Configuration" };
+export default async function CreatePolicyPage({ params }: { params: Promise<{ category: string }> }) { const { category } = await params; if (!areas[category]) notFound(); return <HrRecordForm kind="policies" category={category} title={`Configure ${areas[category]}`} basePath={`/hr/policies/${category}`} />; }

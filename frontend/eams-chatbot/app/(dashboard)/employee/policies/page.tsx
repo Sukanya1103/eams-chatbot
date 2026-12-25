@@ -1,28 +1,13 @@
 import EmployeeFeaturePage from "../EmployeeFeaturePage";
+import { cookies } from "next/headers";
+import { AUTH_COOKIE_NAME } from "@/lib/auth/session";
+import type { HrRecord } from "@/lib/server/hrRecords";
 
-const policies = [
-  ["Attendance and Timekeeping", "Record check-in and check-out accurately. Report missing or incorrect punches through the attendance correction workflow for manager review."],
-  ["Leave and Time Off", "Submit leave requests through the EAMS portal and monitor their status. Approval depends on available balances, applicable company rules, and the required approval process."],
-  ["Working Hours and Weekly Offs", "The standard schedule for this project is Monday through Friday. Saturday and Sunday are weekly office offs. Follow your assigned hours and communicate approved schedule changes to your manager."],
-  ["Breaks", "Follow applicable company break guidelines and record attendance accurately. No break duration is specified here."],
-  ["Overtime", "Obtain required approval before working overtime wherever company rules require it. Overtime records should accurately reflect additional hours worked."],
-  ["Work From Home", "Follow the existing remote-work request and approval process. Remain available during agreed working hours and protect confidential company information."],
-  ["Code of Conduct", "Maintain professional behavior, treat colleagues respectfully, avoid harassment and discrimination, and use company resources responsibly."],
-  ["Information Security", "Protect your login credentials, use approved systems, and report suspected security incidents. Never share passwords."],
-  ["Data Privacy and Confidentiality", "Access personal and company information only when authorized and necessary for your work."],
-  ["Performance and Feedback", "Performance reviews should be based on job responsibilities, agreed objectives, documented work, and constructive feedback."],
-  ["Holidays", "Consult the holiday calendar and follow official HR announcements for your applicable work location."],
-] as const;
-
-export default function EmployeePoliciesPage() {
-  return <EmployeeFeaturePage title="Company Policies" description="Review workplace guidelines, responsibilities, and employee procedures." emptyTitle="" emptyDescription="">
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {policies.map(([title, description], index) => <article key={title} className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-start gap-3"><span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-sm font-bold text-[#3B82F6]">{String(index + 1).padStart(2, "0")}</span><div><h2 className="font-semibold text-[#1F2937]">{title}</h2><p className="mt-2 text-sm leading-6 text-[#64748B]">{description}</p></div></div>
-        </article>)}
-      </div>
-      <aside className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-[#D97706]"><strong>Guidance notice:</strong> These are general workplace guidelines for the project interface. The official HR-approved policy and applicable HR announcements take precedence.</aside>
-    </div>
+export default async function EmployeePoliciesPage() {
+  const token = (await cookies()).get(AUTH_COOKIE_NAME)?.value;
+  const response = token ? await fetch(`${process.env.BACKEND_URL ?? "http://localhost:8081"}/api/hr/records/public/policies`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }) : null;
+  const policies: HrRecord[] = response?.ok ? await response.json() : [];
+  return <EmployeeFeaturePage title="Company Policies" description="Current policies published by HR." emptyTitle="No policies" emptyDescription="HR has not published any active policies yet.">
+    {policies.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{policies.map((record, index) => <article key={record.id} className="rounded-xl border border-slate-200 bg-white p-5"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-sm font-bold text-[#3B82F6]">{String(index + 1).padStart(2, "0")}</span><div><p className="text-xs font-semibold uppercase tracking-wide text-sky-700">{String(record.data.category ?? "Policy")}</p><h2 className="mt-1 font-semibold text-[#1F2937]">{String(record.data.title)}</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#64748B]">{String(record.data.description ?? "")}</p></div></div></article>)}</div> : <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">No active policies have been published yet.</div>}
   </EmployeeFeaturePage>;
 }

@@ -47,7 +47,7 @@ export default function ForgotCheckInModal() {
   }
 
   return <div>
-    <button onClick={() => { setFeedback(null); setOpen(true); }} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">+ Forgot to check in?</button>
+    <button onClick={() => { setFeedback(null); setOpen(true); }} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">+ Forgot to check in?</button>
     {feedback && <p role="status" className="mt-2 text-sm text-[#16A34A]">{feedback}</p>}
     {open && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-label="Attendance correction request">
       <form onSubmit={submit} className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white text-[#1F2937] shadow-2xl">
@@ -60,7 +60,7 @@ export default function ForgotCheckInModal() {
           <Field label="Reference links (optional)"><div className="flex gap-2"><input type="url" value={link} onChange={(event) => setLink(event.target.value)} placeholder="https://..." className={inputClass} /><button type="button" onClick={() => { if (link.trim()) { setLinks((items) => [...items, link.trim()]); setLink(""); } }} className={addClass}>+ Add</button></div>{links.length > 0 && <ul className="mt-2 space-y-1 text-xs text-[#24445F]">{links.map((item, index) => <li key={`${item}-${index}`} className="truncate">{item}</li>)}</ul>}</Field>
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]">{error}</p>}
         </div>
-        <footer className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-slate-200 bg-white px-5 py-5 sm:px-6"><button type="button" onClick={close} disabled={submitting} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">Cancel</button><button type="submit" disabled={submitting} className="rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50">{submitting ? "Submitting…" : "Send request"}</button></footer>
+        <footer className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-slate-200 bg-white px-5 py-5 sm:px-6"><button type="button" onClick={close} disabled={submitting} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">Cancel</button><button type="submit" disabled={submitting} className="rounded-lg bg-[#3B82F6] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50">{submitting ? "Submitting…" : "Send request"}</button></footer>
       </form>
     </div>}
   </div>;

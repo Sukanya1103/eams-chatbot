@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface WorkFromHomeRequestRepository extends MongoRepository<WorkFromHomeRequest, String> {
     List<WorkFromHomeRequest> findByEmployeeIdOrderBySubmittedAtDesc(String employeeId);
+    List<WorkFromHomeRequest> findAllByOrderBySubmittedAtDesc();
 }

@@ -8,6 +8,8 @@ import ChatLauncher from "@/components/chatbot/ChatLauncher";
 import { decodeSession, AUTH_COOKIE_NAME } from "@/lib/auth/session";
 import { employeeDisplayName } from "./employee/employeeName";
 import { getMyProfile } from "@/lib/server/profile";
+import { getPublishedAnnouncements } from "@/lib/server/hrRecords";
+import AnnouncementNotices from "@/components/hr/AnnouncementNotices";
 
 export default async function DashboardLayout({
   children,
@@ -23,12 +25,13 @@ export default async function DashboardLayout({
   }
 
   const profile = await getMyProfile();
+  const announcements = await getPublishedAnnouncements();
   const fallbackName = user.role === "ADMIN" ? "Admin" : user.role === "HR" ? "HR" : user.role === "MANAGER" ? "Manager" : "Employee";
   const displayName = employeeDisplayName(profile?.name) ?? employeeDisplayName(user.name) ?? fallbackName;
 
   return (
     <>
-      <DashboardShell role={user.role} userName={displayName} email={user.email}>{children}</DashboardShell>
+      <DashboardShell role={user.role} userName={displayName} email={user.email}><AnnouncementNotices records={announcements} role={user.role} employeeId={user.employeeId} department={profile?.department} />{children}</DashboardShell>
       <ChatLauncher />
     </>
   );

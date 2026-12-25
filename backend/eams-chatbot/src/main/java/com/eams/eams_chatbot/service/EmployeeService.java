@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.time.Instant;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class EmployeeService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists");
         }
+        validateManager(request.getManagerId(), null);
 
         String temporaryPassword = generateTemporaryPassword();
 
@@ -69,8 +72,91 @@ public class EmployeeService {
                 .department(employee.getDepartment())
                 .managerId(employee.getManagerId())
                 .dateOfJoining(employee.getDateOfJoining())
+                .contactNumber(employee.getContactNumber())
+                .active(user.isActive())
                 .temporaryPassword(temporaryPassword)
                 .build();
+    }
+
+    public EmployeeResponse updateEmployee(String employeeId, RegisterEmployeeRequest request) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
+        User user = userRepository.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Employee account is missing its user record"));
+
+        String email = request.getEmail().trim();
+        if (!user.getEmail().equalsIgnoreCase(email) && userRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists");
+        }
+        validateManager(request.getManagerId(), employeeId);
+
+        employee.setName(request.getName().trim());
+        employee.setEmail(email);
+        employee.setDesignation(request.getDesignation().trim());
+        employee.setDepartment(request.getDepartment().trim());
+        employee.setManagerId(request.getManagerId());
+        employee.setDateOfJoining(request.getDateOfJoining());
+        employee.setContactNumber(request.getContactNumber());
+        user.setEmail(email);
+        user.setRole(request.getRole());
+        employeeRepository.save(employee);
+        userRepository.save(user);
+        return toEmployeeResponse(employee);
+    }
+
+    public void deleteEmployee(String employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
+        if (!employeeRepository.findByManagerId(employeeId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Reassign this employee's direct reports before deleting the account");
+        }
+        userRepository.findByEmployeeId(employeeId).ifPresent(userRepository::delete);
+        employeeRepository.delete(employee);
+    }
+
+    public EmployeeResponse promoteToManager(String employeeId, String managerId, List<String> directReportIds, String promotedBy) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
+        User user = userRepository.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Employee account is missing its user record"));
+        if (!user.isActive()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Inactive employees cannot be promoted");
+        if (user.getRole() != com.eams.eams_chatbot.enums.Role.EMPLOYEE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only employees can be promoted to Manager");
+        }
+        if (managerId != null && !managerId.isBlank()) validateManager(managerId, employeeId);
+        String previousDesignation = employee.getDesignation();
+        employee.setDesignation("Manager");
+        employee.setManagerId(managerId == null || managerId.isBlank() ? null : managerId);
+        if (employee.getPromotionHistory() == null) employee.setPromotionHistory(new ArrayList<>());
+        employee.getPromotionHistory().add(Employee.PromotionRecord.builder()
+                .fromDesignation(previousDesignation).toDesignation("Manager")
+                .promotedBy(promotedBy).promotedAt(Instant.now()).build());
+        user.setRole(com.eams.eams_chatbot.enums.Role.MANAGER);
+        employeeRepository.save(employee);
+        userRepository.save(user);
+        if (directReportIds != null) for (String reportId : directReportIds.stream().distinct().toList()) {
+            if (reportId.equals(employeeId)) continue;
+            Employee report = employeeRepository.findById(reportId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A selected employee was not found"));
+            report.setManagerId(employeeId);
+            employeeRepository.save(report);
+        }
+        return toEmployeeResponse(employee);
+    }
+
+    private void validateManager(String managerId, String employeeId) {
+        if (managerId == null || managerId.isBlank()) return;
+        if (managerId.equals(employeeId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An employee cannot be their own manager");
+        }
+        Employee manager = employeeRepository.findById(managerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected manager was not found"));
+        User managerUser = userRepository.findByEmployeeId(manager.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected manager has no account"));
+        if (managerUser.getRole() != com.eams.eams_chatbot.enums.Role.MANAGER
+                && managerUser.getRole() != com.eams.eams_chatbot.enums.Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected employee is not a manager");
+        }
     }
 
     public List<EmployeeResponse> getEmployees() {
@@ -96,6 +182,9 @@ public class EmployeeService {
                 .department(employee.getDepartment())
                 .managerId(employee.getManagerId())
                 .dateOfJoining(employee.getDateOfJoining())
+                .contactNumber(employee.getContactNumber())
+                .active(user.isActive())
+                .promotionHistory(employee.getPromotionHistory())
                 .build();
     }
 

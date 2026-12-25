@@ -25,7 +25,9 @@ export interface EmployeeResponse {
   department: string;
   managerId?: string;
   dateOfJoining?: string;
-  temporaryPassword: string; // only ever present on the registration response
+  contactNumber?: string;
+  active: boolean;
+  temporaryPassword?: string; // only ever present on the registration response
 }
 
 // Shape for GET /api/employees (list) — same core fields, no temp password.
@@ -38,6 +40,9 @@ export interface EmployeeSummary {
   department: string;
   managerId?: string;
   dateOfJoining?: string;
+  contactNumber?: string;
+  active: boolean;
+  promotionHistory?: { fromDesignation?: string; toDesignation: string; promotedBy: string; promotedAt: string }[];
 }
 
 export interface MyProfile {

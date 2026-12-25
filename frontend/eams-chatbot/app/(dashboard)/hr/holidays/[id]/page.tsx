@@ -1,0 +1,2 @@
+import { notFound } from "next/navigation"; import HrRecordDetails from "@/components/hr/HrRecordDetails"; import { getHrRecord } from "@/lib/server/hrRecords";
+export default async function HolidayDetailsPage({ params }: { params: Promise<{ id: string }> }) { const record = await getHrRecord("holidays", (await params).id); if (!record) notFound(); return <HrRecordDetails record={record} title="Holiday calendar" basePath="/hr/holidays" />; }

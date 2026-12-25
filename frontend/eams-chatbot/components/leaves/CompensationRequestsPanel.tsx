@@ -67,7 +67,7 @@ export default function CompensationRequestsPanel() {
         <Field label="Reason"><textarea required maxLength={1000} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Reason for requesting compensation" className={`${inputClass} sm:col-span-2`} /></Field>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626] sm:col-span-2">{error}</p>}
         {success && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-[#16A34A] sm:col-span-2">{success}</p>}
-        <div className="sm:col-span-2"><button type="submit" disabled={submitting || !workDate || !reason.trim()} className="rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "Submitting…" : "Submit request"}</button></div>
+        <div className="sm:col-span-2"><button type="submit" disabled={submitting || !workDate || !reason.trim()} className="rounded-lg bg-[#3B82F6] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "Submitting…" : "Submit request"}</button></div>
       </form>}
       {!options?.available && success && <p role="status" className="mt-3 text-sm text-[#16A34A]">{success}</p>}
 

@@ -19,7 +19,7 @@ const ROLE_REDIRECT_PREFIXES: Record<Role, string[]> = {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-cyan-50" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#F4F7FA]" />}>
       <LoginForm />
     </Suspense>
   );
@@ -62,20 +62,20 @@ function LoginForm() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-cyan-50 px-4 py-10">
-      <div className="absolute inset-x-0 top-0 h-2 bg-cyan-600" />
-      <div className="absolute -right-24 top-16 h-72 w-72 rounded-full bg-cyan-200/40 blur-3xl" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F4F7FA] px-4 py-10">
+      <div className="absolute inset-x-0 top-0 h-2 bg-[#3B82F6]" />
+      <div className="absolute -right-24 top-16 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-cyan-100 bg-white shadow-2xl shadow-cyan-950/10">
-        <div className="bg-cyan-700 px-8 py-7 text-white">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-white text-lg font-black text-cyan-700">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
+        <div className="bg-[#24445F] px-8 py-7 text-white">
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-white text-lg font-black text-[#24445F]">
             E
           </div>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-cyan-100">
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-blue-100">
             Enterprise access
           </p>
           <h1 className="mt-1 text-2xl font-bold">Welcome to EAMS</h1>
-          <p className="mt-2 text-sm text-cyan-100">
+          <p className="mt-2 text-sm text-blue-100">
             Sign in to your employee management workspace.
           </p>
         </div>
@@ -95,7 +95,7 @@ function LoginForm() {
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-cyan-200 px-3 py-2.5 text-sm text-slate-900 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-blue-100"
               placeholder="you@company.com"
             />
           </div>
@@ -114,7 +114,7 @@ function LoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-cyan-200 px-3 py-2.5 text-sm text-slate-900 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-blue-100"
               placeholder="••••••••"
             />
           </div>
@@ -128,13 +128,13 @@ function LoginForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-cyan-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-700 disabled:opacity-50"
+            className="w-full rounded-lg bg-[#3B82F6] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#24445F] disabled:opacity-50"
           >
             {isSubmitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
-        <p className="border-t border-cyan-100 px-8 py-4 text-center text-xs text-slate-400">
+        <p className="border-t border-slate-200 px-8 py-4 text-center text-xs text-slate-400">
           Authorized personnel only · Secure company system
         </p>
       </div>

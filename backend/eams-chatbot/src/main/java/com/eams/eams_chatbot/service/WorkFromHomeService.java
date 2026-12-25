@@ -22,6 +22,21 @@ public class WorkFromHomeService {
         return requestRepository.findByEmployeeIdOrderBySubmittedAtDesc(employee(caller).getId());
     }
 
+    public List<WorkFromHomeRequest> listForHr() {
+        return requestRepository.findAllByOrderBySubmittedAtDesc();
+    }
+
+    public WorkFromHomeRequest review(String id, boolean approve, String comments) {
+        WorkFromHomeRequest request = requestRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Work-from-home request not found"));
+        if (!"PENDING".equals(request.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending requests can be reviewed");
+        }
+        request.setStatus(approve ? "APPROVED" : "REJECTED");
+        request.setReviewerComments(comments == null || comments.isBlank() ? null : comments.trim());
+        return requestRepository.save(request);
+    }
+
     public WorkFromHomeRequest apply(ApplyWorkFromHomeRequest request, UserPrincipal caller) {
         Employee employee = employee(caller);
         if (request.getEndDate().isBefore(request.getStartDate()))

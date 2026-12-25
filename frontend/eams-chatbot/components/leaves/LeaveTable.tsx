@@ -21,7 +21,7 @@ export default function LeaveTable({
   leaves,
   readOnly = false,
   showEmployeeName = true,
-  employeeTheme = false,
+  employeeTheme = true,
 }: {
   leaves: LeaveResponse[];
   readOnly?: boolean;

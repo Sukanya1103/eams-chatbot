@@ -1,0 +1,2 @@
+import { notFound } from "next/navigation"; import HrRecordForm from "@/components/hr/HrRecordForm"; import { getHrRecord } from "@/lib/server/hrRecords";
+export default async function EditAnnouncementPage({ params }: { params: Promise<{ id: string }> }) { const record = await getHrRecord("announcements", (await params).id); if (!record) notFound(); return <HrRecordForm kind="announcements" title="Edit announcement" basePath="/hr/announcements" record={record} />; }

@@ -13,7 +13,7 @@ import type { ChatMessage } from "@/types/chat";
 export default function ChatWindow({
   placeholder = "Ask about attendance, leaves, or salary…",
   compact = false,
-  employeeTheme = false,
+  employeeTheme = true,
 }: {
   placeholder?: string;
   compact?: boolean;
@@ -73,7 +73,7 @@ export default function ChatWindow({
             <div
               className={`max-w-[75%] rounded-lg px-4 py-2 text-sm ${
                 m.role === "user"
-                  ? employeeTheme ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white" : "bg-[#3B82F6] text-white"
+                  ? employeeTheme ? "bg-[#3B82F6] text-white" : "bg-[#3B82F6] text-white"
                   : employeeTheme ? "border border-slate-200 bg-[#F4F7FA] text-[#1F2937]" : "bg-blue-50 text-slate-900"
               }`}
             >
@@ -103,7 +103,7 @@ export default function ChatWindow({
         <button
           type="submit"
           disabled={isSending || !input.trim()}
-          className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${employeeTheme ? "bg-gradient-to-r from-blue-600 to-blue-500 font-semibold hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300" : "bg-[#3B82F6] hover:bg-[#24445F]"}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${employeeTheme ? "bg-[#3B82F6] font-semibold hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300" : "bg-[#3B82F6] hover:bg-[#24445F]"}`}
         >
           Send
         </button>

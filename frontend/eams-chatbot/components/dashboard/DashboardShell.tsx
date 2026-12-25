@@ -48,7 +48,7 @@ export default function DashboardShell({
 
   return (
     <ManagerNavigationContext.Provider value={{ section: managerSection, setSection: setManagerSection }}>
-    <div className="min-h-screen bg-cyan-50">
+    <div className="min-h-screen bg-[#F4F7FA]">
         <header className="sticky top-0 z-50 flex h-[88px] items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm md:px-8">
           <div className="flex items-center gap-4">
             <button
@@ -56,7 +56,7 @@ export default function DashboardShell({
               aria-label="Open navigation"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
-              className="grid h-10 w-10 place-items-center rounded-lg text-slate-700 hover:bg-cyan-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600 md:hidden"
+              className="grid h-10 w-10 place-items-center rounded-lg text-slate-700 hover:bg-[#F4F7FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B82F6] md:hidden"
             >
               <span aria-hidden="true">☰</span>
             </button>
@@ -77,7 +77,7 @@ export default function DashboardShell({
         />
       )}
       <aside
-        className={`fixed inset-y-[88px] left-0 z-40 w-72 bg-cyan-700 shadow-xl shadow-cyan-950/15 transition-transform duration-200 md:sticky md:top-[88px] md:h-[calc(100vh-88px)] md:translate-x-0 ${
+        className={`fixed inset-y-[88px] left-0 z-40 w-72 bg-[#24445F] shadow-xl shadow-slate-900/15 transition-transform duration-200 md:sticky md:top-[88px] md:h-[calc(100vh-88px)] md:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "md:w-20" : "md:w-72"}`}
       >

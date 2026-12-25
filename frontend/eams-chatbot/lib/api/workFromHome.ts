@@ -11,3 +11,12 @@ export async function applyWorkFromHome(request: ApplyWorkFromHomeRequest): Prom
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
   }));
 }
+
+export async function reviewWorkFromHome(id: string, approve: boolean, comments?: string): Promise<WorkFromHomeRequest> {
+  const response = await fetch(`/api/work-from-home/${encodeURIComponent(id)}/review`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approve, comments }),
+  });
+  return readResponse(response);
+}

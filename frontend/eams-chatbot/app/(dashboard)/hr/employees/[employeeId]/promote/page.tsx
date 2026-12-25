@@ -1,0 +1,2 @@
+import { notFound } from "next/navigation"; import EmployeePromotionPage from "@/components/employees/EmployeePromotionPage"; import { getEmployees } from "@/lib/server/employees";
+export default async function PromoteEmployeePage({ params }: { params: Promise<{ employeeId: string }> }) { const { employeeId } = await params; const employees = await getEmployees(); const employee = employees.find((item) => item.employeeId === employeeId); if (!employee) notFound(); return <EmployeePromotionPage employee={employee} employees={employees} />; }

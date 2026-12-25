@@ -1,0 +1,2 @@
+import { notFound } from "next/navigation"; import { HR_MODULES } from "@/lib/hr/modules"; import { getHrRecord } from "@/lib/server/hrRecords"; import { HrModuleDetails } from "@/components/hr/HrModuleWorkspace";
+export default async function ModuleDetailsPage({ params }: { params: Promise<{ module: string; id: string }> }) { const { module, id } = await params; if (!HR_MODULES[module]) notFound(); const record = await getHrRecord(module, id); if (!record) notFound(); return <HrModuleDetails moduleKey={module} record={record} />; }

@@ -9,13 +9,13 @@ const STATUS_STYLES: Record<string, string> = {
   PRESENT: "bg-green-50 text-green-700",
   ABSENT: "bg-red-50 text-red-700",
   HALF_DAY: "bg-amber-50 text-amber-700",
-  WFH: "bg-blue-50 text-blue-700",
+  WFH: "bg-blue-50 text-[#3B82F6]",
 };
 
 export default function AttendanceTable({
   records,
   showEmployeeName = false,
-  employeeTheme = false,
+  employeeTheme = true,
 }: {
   records: AttendanceResponse[];
   showEmployeeName?: boolean;

@@ -18,7 +18,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body suppressHydrationWarning className="bg-cyan-50 text-slate-950 antialiased">{children}</body>
+      <body suppressHydrationWarning className="bg-[#F4F7FA] text-[#1F2937] antialiased">{children}</body>
     </html>
   );
 }
