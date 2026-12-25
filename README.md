@@ -94,7 +94,7 @@ EAMS/
 │   │   ├── (auth)/login/              # Public login page
 │   │   ├── (dashboard)/               # Everything behind auth
 │   │   │   ├── admin/                 # Overview, Employees, Reports, Chatbot
-│   │   │   ├── hr/                    # Overview, Register employee, Leaves, Salary, Chatbot
+│   │   │   ├── hr/                    # Overview and separate HR module routes
 │   │   │   ├── manager/               # Overview, Team attendance, Team leaves, Chatbot
 │   │   │   ├── employee/              # Overview, My attendance, My leaves, My salary, Chatbot
 │   │   │   └── settings/              # Change password (shared by all roles)
@@ -184,15 +184,19 @@ The HR workspace uses the existing role-based portal rather than a second applic
 
 ### Pages and components
 
-Existing HR pages cover overview, employee directory and registration, attendance, leave approvals, WFH requests, comp-off, salary, and the assistant. Shared employee, leave, attendance, compensation, and WFH components power those pages. Planned additions are policy configuration, holiday calendar, announcements, daily activity, performance and reports, manager hierarchy, timesheets, recruitment, and HR document generation. Each should be delivered as a focused page backed by a domain API and should reuse the existing dashboard shell and role navigation.
+The HR workspace has separate route families for all 13 modules: Employee Management, Announcements, Policies Configuration, Holiday Calendar, Leave Management, WFH Management, Comp-Off Management, Overtime Management, Daily Activities, Timesheet Management, Performance Management, Document Management, and Job Portal. Employee add, details, edit, and promotion use separate routes. Announcements and holidays have list, create, details, and edit routes. Attendance, leave, WFH, overtime, and working-hours policies have separate configuration routes. The sidebar groups multi-page modules under expandable headings; a module with one destination is linked directly without a dropdown.
+
+Existing leave requests, WFH requests, comp-off requests, attendance, payroll, and employee operations continue to use their established APIs and components. The additional module pages share HR record list, detail, and form components, while each module has its own URL, configuration, and record kind.
 
 ### Data model and relationships
 
-`User` stores credentials and role; `Employee` stores profile and manager relationship (`managerId`). Existing collections are `attendance_records`, `leave_requests`, `work_from_home_requests`, and `compensation_requests`, each linked by `employeeId`. New domains should use separate collections for policy versions, holidays, announcements and targeting, activities, timesheet exports, recruitment postings/applications, generated document metadata, and audit events. References should use employee IDs; generated files should be stored outside the employee document with protected metadata references.
+`User` stores credentials and role; `Employee` stores profile and manager relationship (`managerId`), plus promotion history. Existing collections include `employees`, `users`, `attendance_records`, `leave_requests`, `work_from_home_requests`, and `compensation_requests`, linked by employee IDs. HR module records are stored in the MongoDB `hr_records` collection with a `kind`, a flexible `data` map, and creation/update timestamps. Supported kinds include policies, holidays, announcements, balances, activities, timesheets, performance, documents, jobs, applicants, and report records.
+
+The flexible `hr_records` collection currently backs CRUD in the newer modules. It is not yet a substitute for domain-specific collections, generated-file storage, or a dedicated audit-event collection.
 
 ### API structure
 
-APIs live under `/api`: existing employee, attendance, leaves, work-from-home, compensation, salary, and auth routes remain authoritative. HR aggregate reads live at `/api/hr/dashboard`; future HR-only domains should use `/api/hr/policies`, `/api/hr/holidays`, `/api/hr/announcements`, `/api/hr/reports`, `/api/hr/timesheets`, and `/api/hr/documents`. Use validated request DTOs, paginated list responses, explicit state transitions, and service-layer audit writes.
+Existing employee, attendance, leave, work-from-home, compensation, salary, and authentication APIs remain authoritative for their workflows. HR dashboard data is served by `GET /api/hr/dashboard`. HR record CRUD uses `GET/POST /api/hr/records/{kind}`, `PUT /api/hr/records/{kind}/{id}`, and `DELETE /api/hr/records/{kind}/{id}`. `GET /api/hr/records/public/{kind}` returns published records filtered by the caller's role and department. HR record mutations require the HR or Admin role; the public-read route still requires an authenticated caller.
 
 ### Role and permission mapping
 
@@ -205,32 +209,32 @@ APIs live under `/api`: existing employee, attendance, leaves, work-from-home, c
 
 Every sensitive Spring endpoint must enforce roles with method security and derive scope from the authenticated principal. Frontend route checks are only navigation support.
 
-### Incremental implementation plan
+### Implementation status and boundaries
 
-1. Reuse current employee, attendance, leave, WFH, and comp-off APIs; provide an HR summary endpoint and connect the overview to live counts.
-2. Add audited employee status/promotion operations and paginated directory filtering.
-3. Add policy and holiday configuration with validation and integration into request/attendance rules.
-4. Add announcements, activity, timesheet, and reporting endpoints with scoped exports.
-5. Add recruitment and secure document generation/storage, then complete audit coverage and reporting comparisons.
+- Employee Management supports employee list, add, details, edit, and manager promotion routes. Promotion updates the account role, designation, reporting assignments, and employee promotion history.
+- Announcements and holidays support persisted list/create/edit/delete flows. Published announcements and holidays feed employee-facing views.
+- Policies have separate configuration pages and persist active policy records. Their settings are not yet enforced by attendance, leave, WFH, or overtime business rules.
+- Existing leave, WFH, comp-off, attendance, and salary operations continue to use their current backend services.
+- Additional balance, history, activity, overtime, performance, document, recruitment, and timesheet modules use HR record CRUD. Timesheet records can be exported individually or in bulk as CSV.
+- Performance and recruitment pages do not yet calculate analytics from operational records. Generated document records are not rendered as PDF files. HR record pages do not yet have dedicated domain collections, audit events, or fine-grained export permissions.
 
-The first increment currently implemented is the live HR overview endpoint and dashboard. Remaining domains are planned work and should not be represented as functional until their APIs and persistence are implemented.
+The dashboard is an incremental implementation. These boundaries describe current behavior and should be closed as the modules gain dedicated validation and domain services.
 
-The **frontend** is fully built for every role and every planned page.
+The frontend has role workspaces and separate HR routes for the 13 requested modules. The newer HR module pages are backed by persisted, HR-authorized records; see the implementation boundaries above for features that still need dedicated domain logic or generated-file support.
 
-**Backend: implemented**
+**Backend implemented**
 - [x] Login, JWT issuance and validation
-- [x] Employee registration (HR/Admin)
-- [x] Self-service password change
-- [x] Admin/HR password reset for any employee
+- [x] Employee registration, updates, deletion, and manager promotion (HR/Admin)
+- [x] Attendance, leave, WFH, comp-off, and salary operations
+- [x] HR dashboard aggregation
+- [x] HR record CRUD with HR/Admin authorization
+- [x] Self-service password change and Admin/HR password reset
 
-**Backend: in progress** (frontend UI is ready and waiting)
-- [ ] Attendance: `GET/POST /api/attendance`, check-in/out
-- [ ] Leaves: `GET /api/leaves`, apply/approve/reject
-- [ ] Salary: `GET/POST /api/salary`
-- [ ] AI chatbot: `POST /api/chatbot/ask`
-- [ ] Reports/analytics endpoint (the Admin Reports page currently computes stats client-side from the employee, leave, and attendance lists)
-
-Each pending frontend page already calls the endpoint shape described above, so it will work as soon as the matching backend controller and service exist, with no frontend changes needed.
+**Backend gaps**
+- Performance and recruitment analytics are not yet calculated from operational records.
+- Policy values are saved but are not yet enforced by attendance, leave, WFH, or overtime rules.
+- Generated HR documents are not yet rendered or stored as PDFs.
+- Dedicated domain collections, audit events, and fine-grained exports remain future work for the newer HR modules.
 
 These are the defaults from `DataSeeder`. Change the password after the first login. You can override them with the `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` environment variables. The seeder does not create another account once the users collection has records.
 
