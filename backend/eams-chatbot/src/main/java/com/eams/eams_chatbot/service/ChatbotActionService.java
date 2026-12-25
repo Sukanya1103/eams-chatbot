@@ -126,7 +126,7 @@ public class ChatbotActionService {
                     .build());
         }
 
-        // Employee role is strictly ANSWER-ONLY (no actions executed via chatbot).
+        // Employees may prepare personal leave requests, but cannot approve or reject requests.
         if (caller.getRole() == Role.EMPLOYEE) {
             if ((isApprove || isReject) && (mentionsLeave || mentionsWfh || mentionsComp)) {
                 return Optional.of(textResponse(
@@ -135,10 +135,12 @@ public class ChatbotActionService {
                 ));
             }
             if (isApply && (mentionsLeave || mentionsWfh)) {
+                if (mentionsLeave && !mentionsWfh) {
+                    return Optional.of(proposeApplyLeave(caller, rawQuery, lower));
+                }
                 return Optional.of(textResponse(
-                        "As an **Employee**, the assistant is in **answer-only mode** and cannot submit requests directly. "
-                                + "Please submit your request from the **My Leaves** or **Work From Home** page in the sidebar — "
-                                + "and feel free to ask me to check your attendance, leave status, balances, or policies anytime!"
+                    "As an **Employee**, the assistant cannot submit work-from-home requests directly. "
+                        + "Please submit your request from the **Work From Home** page in the sidebar."
                 ));
             }
             return Optional.empty();
@@ -918,13 +920,14 @@ public class ChatbotActionService {
 
     private String humanStatus(LeaveStatus status) {
         if (status == null) return "Unknown";
+        if ("REJECTED".equals(status.name())) return "Rejected";
         return switch (status) {
-            case PENDING_MANAGER, PENDING -> "Pending Manager Approval";
+            case PENDING_MANAGER -> "Pending Manager Approval";
             case PENDING_HR -> "Pending HR Approval";
             case APPROVED -> "Approved";
             case REJECTED_BY_MANAGER -> "Rejected by Manager";
             case REJECTED_BY_HR -> "Rejected by HR";
-            case REJECTED -> "Rejected";
+            default -> "Unknown";
         };
     }
 

@@ -31,14 +31,12 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -435,7 +433,6 @@ public class ChatbotContextService {
         long approved = leaves.stream().filter(l -> l.getStatus() == LeaveStatus.APPROVED).count();
         long rejectedByManager = leaves.stream().filter(l -> l.getStatus() == LeaveStatus.REJECTED_BY_MANAGER).count();
         long rejectedByHr = leaves.stream().filter(l -> l.getStatus() == LeaveStatus.REJECTED_BY_HR).count();
-        long rejectedLegacy = leaves.stream().filter(l -> l.getStatus() == LeaveStatus.REJECTED).count();
 
         ctx.append("Workflow: Employee -> Manager [PENDING_MANAGER] -> HR [PENDING_HR] -> APPROVED.\n");
         ctx.append("Pre-calculated Counts: Total=").append(leaves.size())
@@ -445,9 +442,6 @@ public class ChatbotContextService {
                 .append(", Approved=").append(approved)
                 .append(", RejectedByManager=").append(rejectedByManager)
                 .append(", RejectedByHR=").append(rejectedByHr);
-        if (rejectedLegacy > 0) {
-            ctx.append(", RejectedLegacy=").append(rejectedLegacy);
-        }
         ctx.append('\n');
 
         boolean asksPendingOnly = matches(combinedText, "pending", "awaiting", "waiting for approval");
@@ -831,9 +825,6 @@ public class ChatbotContextService {
         if (value == null || value.isBlank()) return "-";
         String clean = value.replace('\n', ' ').trim();
         return clean.length() <= maxLen ? clean : clean.substring(0, maxLen) + "...";
-    }
-
-    private void noop(Object ignored) {
     }
 
     private record DateRange(String label, LocalDate start, LocalDate end) {

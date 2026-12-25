@@ -207,12 +207,6 @@ public class LeaveService {
             );
         }
         if (currentStatus != LeaveStatus.PENDING_HR) {
-            if (currentStatus == LeaveStatus.PENDING) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Legacy pending leave request must be approved by the manager first"
-                );
-            }
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "This leave request has already been processed (current status: " + currentStatus + ")"
