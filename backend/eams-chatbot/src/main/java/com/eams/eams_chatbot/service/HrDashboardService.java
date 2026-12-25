@@ -3,7 +3,6 @@ package com.eams.eams_chatbot.service;
 import com.eams.eams_chatbot.dto.response.HrDashboardResponse;
 import com.eams.eams_chatbot.enums.CompensationStatus;
 import com.eams.eams_chatbot.enums.LeaveStatus;
-import com.eams.eams_chatbot.enums.Role;
 import com.eams.eams_chatbot.model.AttendanceRecord;
 import com.eams.eams_chatbot.model.Employee;
 import com.eams.eams_chatbot.model.LeaveRequest;
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
