@@ -14,7 +14,6 @@ const ITEMS: { label: string; href: string; icon: SidebarIconName }[] = [
   { label: "Work From Home", href: "/employee/work-from-home", icon: "home" },
   { label: "Performance Report", href: "/employee/performance-report", icon: "performance" },
   { label: "Policies", href: "/employee/policies", icon: "policy" },
-  { label: "Chatbot", href: "/employee/chatbot", icon: "chat" },
 ] as const;
 
 export default function EmployeeSidebar({
@@ -22,14 +21,17 @@ export default function EmployeeSidebar({
   onToggle,
   onClose,
   onNavigate,
+  returnTo,
 }: SidebarCollapseProps & {
   onNavigate?: () => void;
+  returnTo?: { href: string; label: string };
 }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Employee navigation" className={`flex h-full flex-col justify-between overflow-y-auto ${collapsed ? "p-3" : "p-4"}`}>
       <div>
         <SidebarHeader collapsed={collapsed} onToggle={onToggle} onClose={onClose} workspaceLabel="Employee workspace" />
+        {returnTo && <Link href={returnTo.href} onClick={onNavigate} aria-label={`Return to ${returnTo.label}`} title={collapsed ? `Return to ${returnTo.label}` : undefined} className={`mb-4 flex min-h-10 items-center rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white hover:bg-white/10 ${collapsed ? "justify-center" : "gap-2"}`}><span aria-hidden="true">↩</span><span className={collapsed ? "sr-only" : ""}>Return to {returnTo.label}</span></Link>}
         <ul className="space-y-1">
           {ITEMS.map((item) => {
             const href = item.href;

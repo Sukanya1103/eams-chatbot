@@ -29,6 +29,7 @@ export default function DashboardShell({
   const mobileOpen = mobileState.open && mobileState.pathname === pathname;
   const setMobileOpen = useCallback((open: boolean) => setMobileState({ open, pathname }), [pathname]);
   const displayName = userName || email?.split("@")[0] || "User";
+  const isEmployeeWorkspace = pathname.startsWith("/employee");
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -81,7 +82,9 @@ export default function DashboardShell({
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "md:w-20" : "md:w-72"}`}
       >
-        {role === "ADMIN" ? (
+        {isEmployeeWorkspace && (role === "HR" || role === "MANAGER") ? (
+          <EmployeeSidebar {...sidebarProps} returnTo={{ href: role === "HR" ? "/hr" : "/manager", label: role === "HR" ? "HR dashboard" : "Manager dashboard" }} />
+        ) : role === "ADMIN" ? (
           <AdminSidebar {...sidebarProps} />
         ) : role === "HR" ? (
           <HrSidebar {...sidebarProps} />

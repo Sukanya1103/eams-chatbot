@@ -224,7 +224,7 @@ export default function ChatWindow({
   }
 
   return (
-    <div className={`flex flex-col ${employeeTheme ? "bg-white text-[#1F2937]" : "bg-white"} ${compact ? "h-[26rem]" : `h-[70vh] rounded-xl ${employeeTheme ? "border border-slate-200 shadow-sm" : "border border-blue-100 shadow-sm"}`}`}>
+    <div className={`flex flex-col ${employeeTheme ? "bg-white text-[#1F2937]" : "bg-white"} ${compact ? "h-[26rem]" : `h-[70vh] min-h-[28rem] lg:h-[calc(100vh-14rem)] rounded-xl ${employeeTheme ? "border border-slate-200 shadow-sm" : "border border-blue-100 shadow-sm"}`}`}>
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         {messages.length === 0 && (
           <p className="text-sm text-[#64748B]">
